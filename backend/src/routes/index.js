@@ -16,6 +16,7 @@ router.use('/network', require('./network.routes'));
 router.use('/grants', require('./grant.routes'));
 router.use('/events', require('./event.routes'));
 router.use('/tools', require('./tool.routes'));
+router.use('/support', require('./support.routes'));
 router.use('/admin', require('./admin.routes'));
 
 module.exports = router;

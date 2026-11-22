@@ -21,4 +21,6 @@ const reportLimiter = rateLimit({
   message: { success: false, message: 'You have generated many reports in the last hour. Please try again later.' },
 });
 
-module.exports = { authLimiter, otpSendLimiter, reportLimiter };
+const supportLimiter = make(60, 10, 'Too many messages sent, please try again later');
+
+module.exports = { authLimiter, otpSendLimiter, reportLimiter, supportLimiter };

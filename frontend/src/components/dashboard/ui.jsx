@@ -94,7 +94,7 @@ export function SearchInput({ value, onChange, placeholder = 'Search' }) {
 }
 
 /* ---------- Side drawer (forms and details) ---------- */
-export function Drawer({ open, title, subtitle, onClose, footer, children }) {
+export function Drawer({ open, title, subtitle, onClose, footer, children, width = 'normal' }) {
   useEffect(() => {
     if (!open) return undefined
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -106,7 +106,7 @@ export function Drawer({ open, title, subtitle, onClose, footer, children }) {
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-ink/25" />
-      <aside className="absolute inset-y-0 right-0 flex w-full max-w-xl flex-col bg-white shadow-2xl">
+      <aside className={`absolute inset-y-0 right-0 flex w-full ${width === 'wide' ? 'max-w-3xl' : 'max-w-xl'} flex-col bg-white shadow-2xl`}>
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-5">
           <div>
             <h2 className="font-display text-xl font-bold text-ink">{title}</h2>
@@ -135,6 +135,14 @@ const STATUS_TONE = {
   draft: 'neutral', pending: 'warning', upcoming: 'warning', waitlisted: 'warning',
   // negative
   rejected: 'danger', declined: 'danger', cancelled: 'danger', withdrawn: 'neutral', closed: 'neutral', missed: 'danger',
+  // incubator CRM
+  incubated: 'success', accelerated: 'success', graduated: 'brand', alumni: 'brand', selected: 'brand', agreement_pending: 'warning',
+  screening: 'brand', applied: 'brand', lead: 'neutral', dormant: 'warning', discontinued: 'danger', agreement_terminated: 'danger',
+  valid: 'success', expired: 'danger', unsigned: 'warning', terminated: 'danger', scheduled: 'brand', paid: 'success', partial: 'warning', overdue: 'danger',
+  waived: 'neutral', identified: 'neutral', under_consideration: 'neutral', application_preparation: 'warning', application_submitted: 'brand',
+  under_evaluation: 'brand', clarification_requested: 'warning', agreement_signed: 'success', extended: 'brand', todo: 'neutral', done: 'success',
+  correction_requested: 'warning', not_submitted: 'warning', sanctioned: 'brand', partially_disbursed: 'warning', proposed: 'neutral', received: 'success',
+  not_required: 'neutral', maintenance: 'warning', inactive: 'neutral', on_hold: 'warning', ended: 'neutral', signed: 'success', none: 'neutral',
 }
 
 export function StatusPill({ status, label }) {
@@ -167,7 +175,7 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-4 z-[60] flex flex-col items-end gap-2">
+      <div aria-live="polite" className="pointer-events-none fixed right-4 bottom-24 z-[60] flex flex-col items-end gap-2">
         {toasts.map((t) => (
           <div key={t.id} role={t.tone === 'error' ? 'alert' : undefined}
             className={`max-w-sm rounded-xl px-4 py-3 text-sm font-medium text-white shadow-xl ${t.tone === 'error' ? 'bg-red-600' : 'bg-ink'}`}>{t.message}</div>

@@ -43,4 +43,11 @@ module.exports = {
   Report: require('./Report'),
   FinancialRecord: require('./FinancialRecord'),
   ComplianceDocument: require('./ComplianceDocument'),
+
+  // Incubator CRM (schemes, portfolio, reviews, infrastructure ...)
+  ...require('./crm'),
+
+  // Help & support (tickets, tutorial videos)
+  SupportTicket: require('./Support').SupportTicket,
+  SupportVideo: require('./Support').SupportVideo,
 };
