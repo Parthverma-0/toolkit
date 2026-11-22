@@ -5,6 +5,7 @@ const application = require('../controllers/application.controller');
 const enrollment = require('../controllers/enrollment.controller');
 const metric = require('../controllers/metric.controller');
 const dashboard = require('../controllers/dashboard.controller');
+const progress = require('../controllers/startupProgress.controller');
 const achievement = require('../controllers/achievement.controller');
 const dashboardValidators = require('../validators/incubatorDashboard.validator');
 const validators = require('../validators/startup.validator');
@@ -53,5 +54,9 @@ router.delete('/me/achievements/:id', requireStartup, dashboardValidators.achiev
 router.route('/me/metrics')
   .get(listOrEmpty, cohortValidators.metricsRange, validate, metric.listMyMetrics)
   .post(requireStartup, cohortValidators.startupMetric, validate, metric.recordMyMetric);
+
+// Progress reports to the incubator (monthly / quarterly metrics)
+router.get('/me/progress', requireStartup, progress.listMine);
+router.put('/me/progress', requireStartup, progress.save);
 
 module.exports = router;

@@ -118,6 +118,11 @@ const financialAttachmentsUpload = makeUploader({
   fieldKinds: { attachments: 'receipt' }, folders: { attachments: 'financials' }, maxSizeMb: 10, maxCounts: { attachments: 5 },
 });
 
+// Document repository: PDF or image files (the formats direct Cloudinary uploads allow), several per upload
+const repositoryUpload = makeUploader({
+  fieldKinds: { files: 'receipt' }, folders: { files: 'repository' }, maxSizeMb: 25, maxCounts: { files: 10 },
+});
+
 const complianceFileUpload = makeUploader({ fieldKinds: { file: 'document' }, folders: { file: 'compliance' }, maxSizeMb: 20 });
 
 const eventBannerUpload = makeUploader({ fieldKinds: { banner: 'image' }, folders: { banner: 'events' }, maxSizeMb: 5 });
@@ -143,6 +148,7 @@ module.exports = {
   investorDocumentUpload,
   financialAttachmentsUpload,
   complianceFileUpload,
+  repositoryUpload,
   agreementFormatUpload,
   signedAgreementUpload,
   mentorPhotoUpload,

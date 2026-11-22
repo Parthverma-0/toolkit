@@ -17,6 +17,7 @@
     { "source": "/(.*)", "destination": { "service": "frontend" } }
   ],
   "crons": [
-    { "path": "/api/cron/campaigns", "schedule": "30 3 * * *" }
+    { "path": "/api/cron/campaigns", "schedule": "30 3 * * *" },
+    { "path": "/api/cron/alerts", "schedule": "30 3 * * 1" }
   ]
 }

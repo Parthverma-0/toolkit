@@ -8,10 +8,17 @@ import { get } from '../api/client.js'
 import useApi from '../hooks/useApi.js'
 import { useStartupProfile } from '../components/startup/StartupProfile.jsx'
 import { useInvestor } from '../components/investor/InvestorContext.jsx'
+import { useCrm } from '../components/crm/CrmContext.jsx'
 
 // Shared shell for every role's dashboard: 248px light sidebar with icon nav on desktop,
 // slide-over drawer on mobile. `nav` is [{ to, label, icon, end? }].
 // `orgUrl` (e.g. /startups/me) loads the organisation name shown in the account box.
+// Drops items the member has no access to, and headings left without items
+function visibleNav(nav, crm) {
+  const allowed = nav.filter((n) => n.heading || !n.module || !crm || crm.level(n.module) !== 'none')
+  return allowed.filter((n, i) => !n.heading || (allowed[i + 1] && !allowed[i + 1].heading))
+}
+
 export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
   const [open, setOpen] = useState(false)
   const { user, signOut } = useAuth()
@@ -20,6 +27,7 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
   // Startup area: always the startup's name (from the shared profile), never the person or an email
   const startupProfile = useStartupProfile()
   const investor = useInvestor() // only inside the investor area
+  const crm = useCrm() // only inside the incubator area
   const accountName = startupProfile
     ? (startupProfile.startup?.name || (startupProfile.loading ? '' : 'Your startup'))
     : investor?.profile ? (investor.profile.organisationName || investor.profile.fullName) : org.data?.name || user?.name
@@ -46,7 +54,9 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
         <Wordmark size="md" />
       </div>
       <ul className="flex-1 space-y-2 overflow-y-auto px-[17px] pt-1.5">
-        {nav.map(({ to, label, icon: Icon, end }) => (
+        {visibleNav(nav, crm).map(({ to, label, icon: Icon, end, heading }) => (heading ? (
+          <li key={heading} className="px-[21px] pt-5 pb-1 text-xs font-semibold tracking-wider text-ink-soft uppercase first:pt-0">{heading}</li>
+        ) : (
           <li key={to}>
             <NavLink
               to={to}
@@ -60,7 +70,7 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
               {label}
             </NavLink>
           </li>
-        ))}
+        )))}
       </ul>
       <div className="m-[17px] rounded-xl border border-line bg-white px-[17px] pt-4 pb-[17px]">
         <div className="flex items-center gap-4">

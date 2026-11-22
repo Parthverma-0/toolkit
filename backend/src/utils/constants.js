@@ -5,7 +5,8 @@ const ROLES = ['mentor', 'startup', 'incubator', 'investor', 'admin'];
 // Roles a person can pick on the signup screen (admins are created with scripts/createAdmin.js)
 const SELF_SIGNUP_ROLES = ['mentor', 'startup', 'incubator', 'investor'];
 
-const INCUBATOR_MEMBER_ROLES = ['head', 'member'];
+// head = owner; manager / finance / member (staff) / viewer are set by the head in Roles & Permissions
+const INCUBATOR_MEMBER_ROLES = ['head', 'manager', 'finance', 'member', 'viewer'];
 
 // One registration = 1 unit = 5 seats (onboarding / email / login passcode)
 const SEATS_PER_UNIT = 5;

@@ -1,4 +1,4 @@
-const { User, MentorProfile } = require('../models');
+const { User, MentorProfile, InvestorProfile } = require('../models');
 const ApiError = require('../utils/ApiError');
 const { SELF_SIGNUP_ROLES } = require('../utils/constants');
 const { trackForUser } = require('./funnel.service');
@@ -80,12 +80,14 @@ const signInWithGoogle = async (googleProfile, { role, acquisition, intent } = {
 };
 
 // Whether the user still has to finish their role's onboarding (frontend routes on this).
-// Startups and investors go straight to the dashboard; the profile is asked for when they first take an action.
+// Startups go straight to the dashboard (profile asked on first action). Incubators, mentors and investors
+// must complete their full profile before they see the dashboard.
 const needsOnboarding = async (user) => {
   switch (user.role) {
     case 'startup': return false;
     case 'incubator': return !user.incubator;
     case 'mentor': return !(await MentorProfile.exists({ user: user._id }));
+    case 'investor': return !(await InvestorProfile.exists({ user: user._id, submittedAt: { $ne: null } }));
     default: return false;
   }
 };

@@ -78,6 +78,9 @@ me.use(require('./incubatorDashboard.routes'));
 // Reports, financial records, compliance documents
 me.use(require('./incubatorLegal.routes'));
 
+// CRM: schemes, portfolio, reviews, infrastructure, finance, documents, reports ...
+me.use('/crm', require('./incubatorCrm.routes'));
+
 router.use('/me', me);
 
 // ---------- Public directory (any logged-in user) ----------

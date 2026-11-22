@@ -17,4 +17,10 @@ router.get('/campaigns', asyncHandler(async (req, res) => {
   res.json({ success: true, data: { processed: results.length } });
 }));
 
+// GET /api/cron/alerts - emails each incubator head their critical / warning alerts
+router.get('/alerts', asyncHandler(async (req, res) => {
+  const results = await require('../services/alertDigest.service').sendDigests();
+  res.json({ success: true, data: { processed: results.length } });
+}));
+
 module.exports = router;

@@ -64,7 +64,7 @@ export default function Startups() {
                   {items.map((r) => (
                     <tr key={r.startup?._id} className="hover:bg-brand-soft/60">
                       <td className="py-3 pr-4">
-                        <Link to={`/incubator/startups/${r.startup?._id}`} className="font-medium text-ink hover:text-brand">{r.startup?.name}</Link>
+                        <Link to={`/incubator/enrolled/${r.startup?._id}`} className="font-medium text-ink hover:text-brand">{r.startup?.name}</Link>
                         <span className="block text-xs text-ink-soft">{labelOf(SECTORS, r.startup?.sector)} · {labelOf(STAGES, r.startup?.stage)}</span>
                       </td>
                       <td className="py-3 pr-4 text-ink-soft">{r.cohort?.name}{r.cohortCount > 1 && ` +${r.cohortCount - 1}`}</td>
@@ -93,7 +93,7 @@ export function StartupDetail() {
   const state = useApi(() => get(`/incubators/me/startups/${id}`).then((r) => r.data), [id])
   return (
     <div>
-      <Link to="/incubator/startups" className="text-sm font-medium text-brand hover:text-brand-dark">Back to startups</Link>
+      <Link to="/incubator/enrolled" className="text-sm font-medium text-brand hover:text-brand-dark">Back to cohort database</Link>
       <div className="mt-4">
         <Async state={state}>{(data) => <StartupView data={data} reload={state.reload} />}</Async>
       </div>

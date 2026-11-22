@@ -7,7 +7,7 @@ const eventSchema = new mongoose.Schema(
     description: String,
     type: {
       type: String,
-      enum: ['workshop', 'webinar', 'demo_day', 'hackathon', 'networking', 'bootcamp', 'pitch_event', 'other'],
+      enum: [...new Set(['workshop', 'webinar', 'demo_day', 'hackathon', 'networking', 'bootcamp', 'pitch_event', 'other', ...require('../utils/crm').EVENT_CATEGORIES])],
       required: true,
     },
     organizer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -22,6 +22,26 @@ const eventSchema = new mongoose.Schema(
     capacity: { type: Number, min: 1 },
     visibility: { type: String, enum: ['public', 'incubator_only', 'cohort_only'], default: 'public' },
     status: { type: String, enum: ['draft', 'published', 'completed', 'cancelled'], default: 'draft' },
+
+    // Incubator CRM: planning, outcomes and participants
+    coordinator: String,
+    scheme: { type: mongoose.Schema.Types.ObjectId, ref: 'Scheme' },
+    startups: [{ type: mongoose.Schema.Types.ObjectId, ref: 'PortfolioRecord' }],
+    speakers: [{ name: String, designation: String, organisation: String }],
+    mentors: [String],
+    budget: Number,
+    expenditure: Number,
+    photos: [String],
+    attendanceSheetUrl: String,
+    feedbackFormUrl: String,
+    reportUrl: String,
+    outcomes: String,
+    participants: [{
+      name: { type: String, required: true }, organisation: String, startup: { type: mongoose.Schema.Types.ObjectId, ref: 'PortfolioRecord' },
+      email: String, phone: String, category: { type: String, enum: ['startup', 'mentor', 'speaker', 'student', 'guest', 'other'], default: 'startup' },
+      registeredOn: { type: Date, default: Date.now }, attendance: { type: String, enum: ['registered', 'attended', 'absent'], default: 'registered' },
+      feedback: String,
+    }],
   },
   { timestamps: true }
 );

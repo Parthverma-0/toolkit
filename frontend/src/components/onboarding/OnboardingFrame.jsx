@@ -9,7 +9,7 @@ import StepRail from './StepRail.jsx'
 export const PRIMARY_BTN = 'inline-flex h-[43px] items-center justify-center rounded-lg bg-brand px-6 text-[17px] font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50'
 export const GHOST_BTN = 'inline-flex h-[43px] items-center justify-center rounded-lg border-[1.5px] border-brand bg-white px-6 text-[17px] font-bold text-brand transition hover:bg-brand-soft'
 
-const ROLE_ICON = { startup: Rocket, incubator: Building2, mentor: GraduationCap }
+const ROLE_ICON = { startup: Rocket, incubator: Building2, mentor: GraduationCap, investor: Building2 }
 
 // Onboarding uses the same shell as the dashboard: 248px light sidebar (logo, steps as
 // nav rows, account box) and a white main area with the bar + 44px title header.

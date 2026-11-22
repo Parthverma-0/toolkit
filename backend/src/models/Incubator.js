@@ -41,6 +41,20 @@ const incubatorSchema = new mongoose.Schema(
       },
     ],
 
+    // CRM administration: health-score weights, role permissions, custom fields, registration numbers
+    settings: {
+      healthWeights: { type: Map, of: Number },
+      permissions: { type: mongoose.Schema.Types.Mixed, default: {} }, // { role: { module: 'none' | 'read' | 'write' } }
+      customFields: [{
+        key: { type: String, required: true }, label: { type: String, required: true },
+        type: { type: String, enum: ['text', 'number', 'date', 'select'], default: 'text' }, options: [String],
+      }],
+      checklist: [{ item: { type: String, required: true }, required: { type: Boolean, default: false } }],
+      registrationPrefix: String,
+      registrationSeq: { type: Number, default: 0 },
+      emailAlerts: { type: Boolean, default: true },
+    },
+
     isVerified: { type: Boolean, default: false },
     status: { type: String, enum: ['pending', 'active', 'suspended'], default: 'pending' },
   },
