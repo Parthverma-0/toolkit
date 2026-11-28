@@ -40,6 +40,17 @@ const userSchema = new mongoose.Schema(
     // Bumped to revoke every refresh token (logout from all devices)
     tokenVersion: { type: Number, default: 0, select: false },
     lastLoginAt: Date,
+    // Authenticator-app two-step verification (admins only). Secrets are stored encrypted, recovery codes hashed.
+    mfa: {
+      enabled: { type: Boolean, default: false },
+      secret: { type: String, select: false },
+      pendingSecret: { type: String, select: false },
+      recoveryCodes: { type: [String], select: false },
+      lastStep: { type: Number, default: -1, select: false },
+      failedAttempts: { type: Number, default: 0, select: false },
+      lockedUntil: { type: Date, select: false },
+      enabledAt: Date,
+    },
   },
   { timestamps: true }
 );

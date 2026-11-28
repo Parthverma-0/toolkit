@@ -5,12 +5,23 @@ const ACCESS_COOKIE = 'accessToken';
 const REFRESH_COOKIE = 'refreshToken';
 const REFRESH_PATH = '/api/auth';
 
-const signAccessToken = (user) =>
-  jwt.sign({ sub: user.id, role: user.role }, config.jwt.accessSecret, { expiresIn: config.jwt.accessExpiresIn });
+// mfa = true once the admin has passed the authenticator step; admin routes refuse tokens without it
+const signAccessToken = (user, mfa) =>
+  jwt.sign({ sub: user.id, role: user.role, ...(mfa && { mfa: true }) }, config.jwt.accessSecret, { expiresIn: config.jwt.accessExpiresIn });
 
 // tv = tokenVersion; bumping it on the user invalidates all refresh tokens
-const signRefreshToken = (user) =>
-  jwt.sign({ sub: user.id, tv: user.tokenVersion }, config.jwt.refreshSecret, { expiresIn: config.jwt.refreshExpiresIn });
+const signRefreshToken = (user, mfa) =>
+  jwt.sign({ sub: user.id, tv: user.tokenVersion, ...(mfa && { mfa: true }) }, config.jwt.refreshSecret, { expiresIn: config.jwt.refreshExpiresIn });
+
+// Short-lived proof that the Google step passed, exchanged for a session after the authenticator code
+const signMfaChallenge = (user) =>
+  jwt.sign({ sub: user.id, purpose: 'admin-mfa' }, config.jwt.accessSecret, { expiresIn: '10m' });
+
+const verifyMfaChallenge = (token) => {
+  const payload = jwt.verify(token, config.jwt.accessSecret);
+  if (payload.purpose !== 'admin-mfa') throw new Error('wrong token');
+  return payload;
+};
 
 const verifyAccessToken = (token) => jwt.verify(token, config.jwt.accessSecret);
 
@@ -29,9 +40,9 @@ const toMs = (expiresIn) => {
   return Number(match[1]) * unit;
 };
 
-const setAuthCookies = (res, user) => {
-  res.cookie(ACCESS_COOKIE, signAccessToken(user), { ...baseCookie(), maxAge: toMs(config.jwt.accessExpiresIn) });
-  res.cookie(REFRESH_COOKIE, signRefreshToken(user), {
+const setAuthCookies = (res, user, { mfa = false } = {}) => {
+  res.cookie(ACCESS_COOKIE, signAccessToken(user, mfa), { ...baseCookie(), maxAge: toMs(config.jwt.accessExpiresIn) });
+  res.cookie(REFRESH_COOKIE, signRefreshToken(user, mfa), {
     ...baseCookie(),
     path: REFRESH_PATH,
     maxAge: toMs(config.jwt.refreshExpiresIn),
@@ -48,6 +59,8 @@ module.exports = {
   REFRESH_COOKIE,
   verifyAccessToken,
   verifyRefreshToken,
+  signMfaChallenge,
+  verifyMfaChallenge,
   setAuthCookies,
   clearAuthCookies,
 };

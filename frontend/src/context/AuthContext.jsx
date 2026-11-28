@@ -31,10 +31,20 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(async ({ credential, intent, role }) => {
     const res = await post('/auth/google', { credential, intent, role })
     if (res.requiresRole) return { requiresRole: true }
+    if (res.mfaRequired) return { mfaRequired: true, setup: res.mfaSetup, challenge: res.challenge }
     const next = { user: res.user, needsOnboarding: res.needsOnboarding }
     setSession(next)
     return next
   }, [])
+
+  // Admin second step. hold = true keeps the session unset until the recovery codes have been saved (applySession).
+  const completeMfa = useCallback(async ({ challenge, code, recoveryCode, hold }) => {
+    const res = await post('/auth/mfa/verify', { challenge, code, recoveryCode })
+    const next = { user: res.user, needsOnboarding: false }
+    if (!hold) setSession(next)
+    return { session: next, recoveryCodes: res.recoveryCodes }
+  }, [])
+  const applySession = useCallback((next) => setSession(next), [])
 
   const signOut = useCallback(async () => {
     try { await post('/auth/logout') } catch { /* cookies are cleared server-side when reachable */ }
@@ -45,7 +55,7 @@ export function AuthProvider({ children }) {
   const updateUser = useCallback((user) => setSession((s) => ({ ...s, user: { ...s.user, ...user } })), [])
 
   const value = useMemo(() => ({
-    ...session, status, signIn, signOut, refreshMe, updateUser,
+    ...session, status, signIn, completeMfa, applySession, signOut, refreshMe, updateUser,
   }), [session, status, signIn, signOut, refreshMe, updateUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

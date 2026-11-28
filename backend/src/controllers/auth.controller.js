@@ -4,8 +4,9 @@ const asyncHandler = require('../utils/asyncHandler');
 const { verifyGoogleIdToken } = require('../services/google.service');
 const { signInWithGoogle, needsOnboarding } = require('../services/auth.service');
 const otpService = require('../services/otp.service');
+const totp = require('../services/totp.service');
 const {
-  REFRESH_COOKIE, verifyRefreshToken, setAuthCookies, clearAuthCookies,
+  REFRESH_COOKIE, verifyRefreshToken, setAuthCookies, clearAuthCookies, signMfaChallenge, verifyMfaChallenge,
 } = require('../services/token.service');
 
 const toPublicUser = (user) => ({
@@ -37,12 +38,108 @@ const googleAuth = asyncHandler(async (req, res) => {
     return res.json({ success: true, requiresRole: true, profile: result.profile });
   }
 
+  // Admins get a session only after the authenticator step (see mfaSetup / mfaVerify)
+  if (result.user.role === 'admin') {
+    const full = await User.findById(result.user._id).select('mfa.enabled');
+    return res.json({
+      success: true,
+      mfaRequired: true,
+      mfaSetup: !full?.mfa?.enabled,
+      challenge: signMfaChallenge(result.user),
+    });
+  }
+
   setAuthCookies(res, result.user);
   res.status(result.isNewUser ? 201 : 200).json({
     success: true,
     isNewUser: result.isNewUser,
     needsOnboarding: await needsOnboarding(result.user),
     user: toPublicUser(result.user),
+  });
+});
+
+// ---- admin two-step verification (authenticator app) ----------------------------------------
+
+const MAX_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
+const loadAdminFromChallenge = async (challenge) => {
+  let payload;
+  try {
+    payload = verifyMfaChallenge(challenge);
+  } catch {
+    throw ApiError.unauthorized('Your sign-in expired. Sign in with Google again.').withCode('MFA_CHALLENGE_EXPIRED');
+  }
+  const user = await User.findById(payload.sub).select('+mfa.secret +mfa.pendingSecret +mfa.recoveryCodes +mfa.lastStep +mfa.failedAttempts +mfa.lockedUntil');
+  if (!user || user.role !== 'admin' || user.status !== 'active') throw ApiError.unauthorized('Account not available');
+  return user;
+};
+
+const assertNotLocked = (user) => {
+  if (user.mfa.lockedUntil && user.mfa.lockedUntil > new Date()) {
+    throw new ApiError(429, 'Too many wrong codes. Try again in a few minutes.').withCode('MFA_LOCKED');
+  }
+};
+
+const registerFailure = async (user) => {
+  const attempts = (user.mfa.failedAttempts || 0) + 1;
+  user.mfa.failedAttempts = attempts >= MAX_ATTEMPTS ? 0 : attempts;
+  if (attempts >= MAX_ATTEMPTS) user.mfa.lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60000);
+  await user.save();
+  throw ApiError.unauthorized('That code is not correct').withCode('MFA_INVALID_CODE');
+};
+
+// POST /api/auth/mfa/setup  { challenge }  -> a fresh secret to add to the authenticator app
+const mfaSetup = asyncHandler(async (req, res) => {
+  const user = await loadAdminFromChallenge(req.body.challenge);
+  if (user.mfa.enabled) throw ApiError.conflict('Two-step verification is already set up').withCode('MFA_ALREADY_ENABLED');
+  const secret = totp.generateSecret();
+  user.mfa.pendingSecret = totp.encrypt(secret);
+  await user.save();
+  const issuer = 'Startup Toolkit Admin';
+  res.json({ success: true, data: { secret, otpauthUri: totp.otpauthUri({ secret, account: user.email, issuer }) } });
+});
+
+// POST /api/auth/mfa/verify  { challenge, code } or { challenge, recoveryCode }
+// First time (setup): confirms the app works, turns two-step on and returns recovery codes once.
+const mfaVerify = asyncHandler(async (req, res) => {
+  const { challenge, code, recoveryCode } = req.body;
+  const user = await loadAdminFromChallenge(challenge);
+  assertNotLocked(user);
+
+  let recoveryCodes;
+  if (!user.mfa.enabled) {
+    if (!user.mfa.pendingSecret) throw ApiError.badRequest('Start the setup first').withCode('MFA_SETUP_REQUIRED');
+    const step = totp.verifyCode(totp.decrypt(user.mfa.pendingSecret), code);
+    if (step === null) return registerFailure(user);
+    recoveryCodes = totp.generateRecoveryCodes();
+    user.mfa.enabled = true;
+    user.mfa.enabledAt = new Date();
+    user.mfa.secret = user.mfa.pendingSecret;
+    user.mfa.pendingSecret = undefined;
+    user.mfa.recoveryCodes = recoveryCodes.map(totp.hashCode);
+    user.mfa.lastStep = step;
+  } else if (recoveryCode) {
+    const hash = totp.hashCode(recoveryCode);
+    if (!user.mfa.recoveryCodes.includes(hash)) return registerFailure(user);
+    user.mfa.recoveryCodes = user.mfa.recoveryCodes.filter((h) => h !== hash); // each code works once
+  } else {
+    const step = totp.verifyCode(totp.decrypt(user.mfa.secret), code, { afterStep: user.mfa.lastStep });
+    if (step === null) return registerFailure(user);
+    user.mfa.lastStep = step; // the same code cannot be used twice
+  }
+  user.mfa.failedAttempts = 0;
+  user.mfa.lockedUntil = undefined;
+  user.lastLoginAt = new Date();
+  await user.save();
+
+  setAuthCookies(res, user, { mfa: true });
+  res.json({
+    success: true,
+    needsOnboarding: false,
+    user: toPublicUser(user),
+    ...(recoveryCodes && { recoveryCodes }),
+    recoveryCodesLeft: user.mfa.recoveryCodes.length,
   });
 });
 
@@ -65,7 +162,7 @@ const refresh = asyncHandler(async (req, res) => {
     throw ApiError.unauthorized('Session revoked, please sign in again');
   }
 
-  setAuthCookies(res, user);
+  setAuthCookies(res, user, { mfa: Boolean(payload.mfa) });
   res.json({ success: true, user: toPublicUser(user) });
 });
 
@@ -115,5 +212,5 @@ const verifyOtp = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  googleAuth, refresh, logout, logoutAll, me, sendOtp, verifyOtp,
+  googleAuth, mfaSetup, mfaVerify, refresh, logout, logoutAll, me, sendOtp, verifyOtp,
 };

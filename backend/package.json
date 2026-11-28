@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "db:check": "node src/utils/checkModels.js",
     "admin:create": "node scripts/createAdmin.js",
+    "admin:reset-mfa": "node scripts/resetAdminMfa.js",
     "db:migrate": "node scripts/migrateStartupProfile.js",
     "db:seed-grants": "node scripts/seedGrants.js"
   },

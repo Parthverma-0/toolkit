@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Wordmark from '../Wordmark.jsx'
+import AdminMfa from './AdminMfa.jsx'
 import RoleSelector from './RoleSelector.jsx'
 import GoogleButton from './GoogleButton.jsx'
 import { DEFAULT_ROLE, ROLES, isRole } from '../../constants/roles.js'
@@ -39,6 +40,7 @@ export default function AuthCard({ mode }) {
   const hint = adminMode ? null : mode === 'signup' ? selected.signupHint : selected.loginHint
 
   const [loading, setLoading] = useState(false)
+  const [mfa, setMfa] = useState(null) // admin second step: { challenge, setup }
   const [notice, setNotice] = useState(null) // { text, switchTo? }
 
   const setRole = (id) => {
@@ -55,6 +57,7 @@ export default function AuthCard({ mode }) {
     setNotice(null)
     try {
       const session = await signIn({ credential, intent: mode, role: adminMode ? undefined : role })
+      if (session.mfaRequired) return setMfa(session)
       navigate(landingFor(session), { replace: true })
     } catch (err) {
       const code = err?.response?.data?.code
@@ -65,6 +68,14 @@ export default function AuthCard({ mode }) {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (mfa) {
+    return (
+      <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_12px_32px_-24px_rgba(30,64,175,0.35)] sm:p-8">
+        <AdminMfa challenge={mfa.challenge} setup={mfa.setup} onDone={(session) => navigate(landingFor(session), { replace: true })} onCancel={() => setMfa(null)} />
+      </div>
+    )
   }
 
   return (

@@ -17,6 +17,7 @@ const protect = asyncHandler(async (req, res, next) => {
   const user = await User.findById(payload.sub);
   if (!user) throw ApiError.unauthorized('Account no longer exists');
   if (user.status !== 'active') throw ApiError.forbidden('Account is not active');
+  if (user.role === 'admin' && !payload.mfa) throw ApiError.unauthorized('Two-step verification is required for admins');
   req.user = user;
   next();
 });
