@@ -42,15 +42,19 @@ module.exports = {
     maxAttempts: 5,
     proofValidMinutes: 60, // how long a verified OTP counts as proof of ownership
   },
-  // AI reports for the dashboard tools. Without GEMINI_API_KEY the tools answer "not set up yet".
-  gemini: {
-    apiKey: process.env.GEMINI_API_KEY,
-    // Empty = pick the newest stable "flash" model the key can use
-    model: process.env.GEMINI_MODEL,
-    // Google Search grounding (citations) for Market Research and Competitor Analysis.
-    // Not available on the free tier for current models, so it is opt-in.
-    webSearch: process.env.GEMINI_WEB_SEARCH === 'true',
-    timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS) || 240000,
+  // AI reports for the dashboard tools (DeepSeek). Without DEEPSEEK_API_KEY the tools answer "not set up yet".
+  deepseek: {
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    baseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
+    model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
+    maxTokens: Number(process.env.DEEPSEEK_MAX_TOKENS) || 8192,
+    timeoutMs: Number(process.env.DEEPSEEK_TIMEOUT_MS) || 240000,
+  },
+  // Payments (Razorpay). Amounts everywhere in the API are whole rupees; Razorpay gets paise.
+  razorpay: {
+    keyId: process.env.RAZORPAY_KEY_ID,
+    keySecret: process.env.RAZORPAY_KEY_SECRET,
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET,
   },
   smtp: {
     host: process.env.SMTP_HOST,

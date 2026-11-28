@@ -3,7 +3,9 @@
 const ROLES = ['mentor', 'startup', 'incubator', 'investor', 'admin'];
 
 // Roles a person can pick on the signup screen (admins are created with scripts/createAdmin.js)
-const SELF_SIGNUP_ROLES = ['mentor', 'startup', 'incubator', 'investor'];
+// The incubator side is parked: set INCUBATOR_ENABLED=true to bring it back (code, models and routes are intact).
+const INCUBATOR_ENABLED = process.env.INCUBATOR_ENABLED === 'true';
+const SELF_SIGNUP_ROLES = ['mentor', 'startup', 'investor', ...(INCUBATOR_ENABLED ? ['incubator'] : [])];
 
 // head = owner; manager / finance / member (staff) / viewer are set by the head in Roles & Permissions
 const INCUBATOR_MEMBER_ROLES = ['head', 'manager', 'finance', 'member', 'viewer'];
@@ -79,6 +81,7 @@ module.exports = {
   ACQUISITION_SOURCES,
   ROLES,
   SELF_SIGNUP_ROLES,
+  INCUBATOR_ENABLED,
   INCUBATOR_MEMBER_ROLES,
   SEATS_PER_UNIT,
   SECTORS,

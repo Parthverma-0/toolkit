@@ -1,14 +1,18 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Lock } from 'lucide-react'
 import { Card, Empty } from '../../components/dashboard/Card.jsx'
-import { Button, Chips, PageHeader, SearchInput, useToast } from '../../components/dashboard/ui.jsx'
+import { Button, Chips, PageHeader, SearchInput, Tabs, useToast } from '../../components/dashboard/ui.jsx'
 import Async from '../../components/dashboard/Async.jsx'
 import VideoPlayer from '../../components/dashboard/VideoPlayer.jsx'
+import { useStartupProfile } from '../../components/startup/StartupProfile.jsx'
 import { VIDEO_CATEGORIES } from '../../constants/enums.js'
+import { useAuth } from '../../context/AuthContext.jsx'
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
-import { errorMessage, fileUrl, get, post } from '../../api/client.js'
-import { formatDate, formatDuration, humanize } from '../../utils/format.js'
+import { errorMessage, fileUrl, get, isProfileRequired, post } from '../../api/client.js'
+import { formatDate, formatDuration, formatINR, humanize } from '../../utils/format.js'
+import { isCancelled, payForOrder } from '../../utils/razorpay.js'
 
 const CATEGORIES = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.map((c) => ({ id: c, label: humanize(c) }))]
 
@@ -19,10 +23,56 @@ const Thumb = ({ video, className = '' }) => (
     {video.durationSeconds > 0 && (
       <span className="relative rounded-md bg-ink/70 px-1.5 py-0.5 text-[11px] font-medium text-white">{formatDuration(video.durationSeconds)}</span>
     )}
+    {video.locked && (
+      <span className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-ink/70 text-white"><Lock size={15} aria-hidden="true" /></span>
+    )}
   </div>
 )
 
+const PriceTag = ({ video }) => {
+  if (!video.price) return <span className="font-semibold text-emerald-700">Free</span>
+  return video.locked
+    ? <span className="font-semibold text-ink">{formatINR(video.price)}</span>
+    : <span className="font-semibold text-emerald-700">Unlocked</span>
+}
+
+// Buys a video or series with Razorpay, then runs onDone (reload). Handles the profile gate and cancel.
+function useBuy(onDone) {
+  const toast = useToast()
+  const { user } = useAuth()
+  const { requireProfile } = useStartupProfile()
+  const [busy, setBusy] = useState(false)
+
+  const buy = (kind, id) => requireProfile(async () => {
+    setBusy(true)
+    try {
+      const order = (await post(`/payments/${kind}-orders`, { [`${kind}Id`]: id })).data
+      await payForOrder(order, { name: user?.name, email: user?.email })
+      toast('Payment received. It is unlocked.')
+      onDone?.()
+    } catch (err) {
+      if (isCancelled(err)) toast('Payment cancelled. You have not been charged.')
+      else if (!isProfileRequired(err)) toast(errorMessage(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }, 'video')
+
+  return { buy, busy }
+}
+
 export default function Videos() {
+  const [tab, setTab] = useState('videos')
+  return (
+    <div>
+      <PageHeader title="Videos" subtitle="Premium lessons from mentors on fundraising, GTM, product, legal and more. Buy a single video or a whole series." />
+      <Tabs tabs={[{ id: 'videos', label: 'Videos' }, { id: 'series', label: 'Series' }]} value={tab} onChange={setTab} />
+      {tab === 'videos' ? <VideoList /> : <SeriesList />}
+    </div>
+  )
+}
+
+function VideoList() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const q = useDebounced(query.trim(), 300)
@@ -31,8 +81,7 @@ export default function Videos() {
   }).then((r) => r.data), [q, category])
 
   return (
-    <div>
-      <PageHeader title="Videos" subtitle="Short lessons from mentors on fundraising, GTM, product, legal and more." />
+    <>
       <div className="mb-5 grid gap-3">
         <SearchInput value={query} onChange={setQuery} placeholder="Search videos" />
         <Chips options={CATEGORIES} value={category} onChange={setCategory} />
@@ -45,13 +94,88 @@ export default function Videos() {
                 <Thumb video={v} />
                 <div className="px-1 pt-3 pb-1">
                   <p className="font-semibold text-ink group-hover:text-brand">{v.title}</p>
-                  <p className="mt-1 text-xs text-ink-soft">{v.mentor?.name} · {humanize(v.category)} · {(v.views ?? 0).toLocaleString('en-IN')} views</p>
+                  <p className="mt-1 text-xs text-ink-soft">{v.mentor?.name} · {humanize(v.category)} · <PriceTag video={v} /></p>
                 </div>
               </Link>
             ))}
           </div>
         ))}
       </Async>
+    </>
+  )
+}
+
+function SeriesList() {
+  const state = useApi(() => get('/series').then((r) => r.data))
+  return (
+    <Async state={state}>
+      {(list) => (list.length === 0 ? <Card><Empty>No series have been published yet.</Empty></Card> : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((s) => (
+            <Link key={s._id} to={`/startup/series/${s._id}`} className="group rounded-2xl border border-line bg-white p-3 transition hover:shadow-[0_18px_50px_-30px_rgba(30,64,175,0.5)]">
+              <Thumb video={{ thumbnailUrl: s.thumbnailUrl || s.videos[0]?.thumbnailUrl }} />
+              <div className="px-1 pt-3 pb-1">
+                <p className="font-semibold text-ink group-hover:text-brand">{s.title}</p>
+                <p className="mt-1 text-xs text-ink-soft">
+                  {s.mentor?.name} · {s.videoCount} videos · {s.purchased ? <span className="font-semibold text-emerald-700">Owned</span> : <span className="font-semibold text-ink">{formatINR(s.price)}</span>}
+                </p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ))}
+    </Async>
+  )
+}
+
+export function SeriesDetail() {
+  const { id } = useParams()
+  const state = useApi(() => get(`/series/${id}`).then((r) => r.data), [id])
+  const { buy, busy } = useBuy(state.reload)
+  return (
+    <div>
+      <Link to="/startup/videos" className="text-sm font-medium text-brand hover:text-brand-dark">Back to videos</Link>
+      <div className="mt-4">
+        <Async state={state}>
+          {(s) => (
+            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+              <div>
+                <h1 className="font-display text-2xl font-bold tracking-tight text-ink">{s.title}</h1>
+                <p className="mt-1 text-sm text-ink-soft">{s.mentor?.name} · {s.videoCount} videos</p>
+                {s.description && <p className="mt-4 text-sm whitespace-pre-line text-ink">{s.description}</p>}
+                <ol className="mt-6 grid gap-3">
+                  {s.videos.map((v, i) => (
+                    <li key={v._id}>
+                      <Link to={`/startup/videos/${v._id}`} className="flex items-center gap-4 rounded-xl border border-line bg-white p-3 hover:border-glow">
+                        <span className="w-6 text-center font-semibold text-ink-soft">{i + 1}</span>
+                        <Thumb video={v} className="w-32 shrink-0" />
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-ink">{v.title}</span>
+                          <span className="text-xs text-ink-soft">{v.durationSeconds ? formatDuration(v.durationSeconds) : humanize(v.category)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <Card title={s.purchased ? 'You own this series' : 'Get the whole series'} className="h-fit">
+                {s.purchased ? <p className="text-sm text-ink-soft">All {s.videoCount} videos are unlocked.</p> : (
+                  <>
+                    <p className="font-display text-3xl font-bold text-ink">{formatINR(s.price)}</p>
+                    {s.separatePrice > s.price && (
+                      <p className="mt-1 text-sm text-ink-soft">Separately: {formatINR(s.separatePrice)}. You save {formatINR(s.separatePrice - s.price)}.</p>
+                    )}
+                    <Button className="mt-5 w-full" disabled={busy} onClick={() => buy('series', s._id)}>
+                      {busy ? 'Opening payment...' : `Buy series for ${formatINR(s.price)}`}
+                    </Button>
+                    <p className="mt-3 text-xs text-ink-soft">Secure payment by Razorpay. Lifetime access.</p>
+                  </>
+                )}
+              </Card>
+            </div>
+          )}
+        </Async>
+      </div>
     </div>
   )
 }
@@ -63,13 +187,36 @@ export function VideoDetail() {
     <div>
       <Link to="/startup/videos" className="text-sm font-medium text-brand hover:text-brand-dark">Back to videos</Link>
       <div className="mt-4">
-        <Async state={state}>{(video) => <VideoView key={video._id} video={video} />}</Async>
+        <Async state={state}>{(video) => <VideoView key={video._id} video={video} reload={state.reload} />}</Async>
       </div>
     </div>
   )
 }
 
-function VideoView({ video }) {
+function LockedPanel({ video, reload }) {
+  const navigate = useNavigate()
+  const { buy, busy } = useBuy(reload)
+  return (
+    <div className="relative grid aspect-video w-full place-items-center overflow-hidden rounded-2xl bg-ink p-6 text-center text-white">
+      {video.thumbnailUrl && <img src={fileUrl(video.thumbnailUrl)} alt="" className="absolute inset-0 size-full object-cover opacity-25 blur-[2px]" />}
+      <div className="relative max-w-sm">
+        <Lock size={30} className="mx-auto" aria-hidden="true" />
+        <p className="mt-3 text-lg font-bold">This is a premium video</p>
+        <Button className="mt-4" disabled={busy} onClick={() => buy('video', video._id)}>
+          {busy ? 'Opening payment...' : `Buy for ${formatINR(video.price)}`}
+        </Button>
+        {video.series?.map((s) => (
+          <button key={s._id} type="button" onClick={() => navigate(`/startup/series/${s._id}`)}
+            className="mt-3 block w-full text-sm text-white/85 underline hover:text-white">
+            Or get the full series "{s.title}" ({s.videoCount} videos) for {formatINR(s.price)}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function VideoView({ video, reload }) {
   const toast = useToast()
   const [like, setLike] = useState({ likedByMe: video.likedByMe, likesCount: video.likesCount ?? 0 })
   const [busy, setBusy] = useState(false)
@@ -90,7 +237,7 @@ function VideoView({ video }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
       <div>
-        <VideoPlayer video={video} />
+        {video.locked ? <LockedPanel video={video} reload={reload} /> : <VideoPlayer video={video} />}
         <h1 className="mt-5 font-display text-2xl font-bold tracking-tight text-ink">{video.title}</h1>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-ink-soft">
@@ -109,7 +256,7 @@ function VideoView({ video }) {
       </div>
       <div className="grid content-start gap-6">
         <Card title="Resources">
-          {video.resources?.length ? (
+          {video.locked ? <p className="text-sm text-ink-soft">Attachments unlock with the video.</p> : video.resources?.length ? (
             <ul className="grid gap-2">
               {video.resources.map((r) => (
                 <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand hover:underline">{r.name}</a></li>

@@ -16,6 +16,8 @@ const videoSchema = new mongoose.Schema(
     thumbnailUrl: String,
     durationSeconds: { type: Number, min: 0 },
     resources: [{ name: String, url: String }], // attached slides, templates, etc.
+    // Whole rupees. 0 = free (older videos); new videos are priced Rs 499 - 5,000
+    price: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft' },
     views: { type: Number, default: 0 },
     likes: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },

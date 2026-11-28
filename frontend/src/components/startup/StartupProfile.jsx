@@ -66,6 +66,7 @@ export function StartupProfileProvider({ children }) {
 }
 
 const REASONS = {
+  video: 'Add your startup details once to buy videos and series, and to use every tool.',
   tool: 'Tools use your startup details to tailor their output. Add them once to start using every tool.',
   action: 'Add your startup details to continue. Only the fields marked * are required.',
 }

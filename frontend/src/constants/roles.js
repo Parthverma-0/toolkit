@@ -1,5 +1,7 @@
 // Mirrors the backend ROLES. `signupHint` / `loginHint` are shown under the role picker.
-export const ROLES = [
+import { INCUBATOR_ENABLED } from './features.js'
+
+const ALL_ROLES = [
   {
     id: 'startup',
     label: 'Startup',
@@ -24,6 +26,8 @@ export const ROLES = [
     signupHint: 'You go straight to your dashboard. Your investor profile is asked for when you first connect with a founder, and our team verifies it.',
   },
 ]
+
+export const ROLES = ALL_ROLES.filter((r) => r.id !== 'incubator' || INCUBATOR_ENABLED)
 
 export const DEFAULT_ROLE = 'startup'
 

@@ -21,6 +21,14 @@ const mentorProfileSchema = new mongoose.Schema(
         to: String, // "12:00"
       },
     ],
+    // Where the admin sends earnings (video sales minus the platform fee)
+    payoutDetails: {
+      accountHolder: { type: String, trim: true, maxlength: 100 },
+      upiId: { type: String, trim: true, maxlength: 100 },
+      bankName: { type: String, trim: true, maxlength: 100 },
+      accountNumber: { type: String, trim: true, maxlength: 30 },
+      ifsc: { type: String, trim: true, uppercase: true, maxlength: 15 },
+    },
     isVerified: { type: Boolean, default: false },
   },
   { timestamps: true }

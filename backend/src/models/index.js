@@ -8,6 +8,10 @@ module.exports = {
   // Mentor
   MentorProfile: require('./MentorProfile'),
   Video: require('./Video'),
+  VideoSeries: require('./VideoSeries'),
+  Purchase: require('./Purchase'),
+  Payment: require('./Payment'),
+  Payout: require('./Payout'),
   MentoringSession: require('./MentoringSession'),
 
   // Startup

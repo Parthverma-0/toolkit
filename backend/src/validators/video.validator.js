@@ -9,6 +9,7 @@ const videoFields = [
   body('tags').optional().customSanitizer((v) => toArray(v).map((t) => String(t).toLowerCase()))
     .custom((arr) => arr.length <= 15).withMessage('max 15 tags'),
   body('status').optional().isIn(STATUSES),
+  body('price').optional().isInt({ min: 0, max: 5000 }).withMessage('price must be a whole number of rupees').toInt(),
   body('durationSeconds').optional().isInt({ min: 0 }).toInt(),
   body('externalUrl').optional({ values: 'falsy' }).isURL({ protocols: ['https'], require_protocol: true })
     .withMessage('externalUrl must be an https link (YouTube, Vimeo, Drive...)'),

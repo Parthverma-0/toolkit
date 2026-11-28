@@ -1,3 +1,4 @@
+const { TOOL_REPORT_PRICE } = require('./pricing');
 // Dashboard tools. Each tool asks only for the inputs it needs (`fields`, rendered as a form by the
 // frontend), then writes a formal report from those inputs plus the startup's profile.
 // `brief` and `outline` are prompt material for the AI and are never sent to the browser.
@@ -238,7 +239,7 @@ const TOOLS = [
   },
 ];
 
-const publicTool = ({ brief, outline, ...tool }) => ({ ...tool, status: 'available' });
+const publicTool = ({ brief, outline, webSearch, ...tool }) => ({ ...tool, price: TOOL_REPORT_PRICE, status: 'available' });
 
 module.exports = {
   TOOLS,

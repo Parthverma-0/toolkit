@@ -9,6 +9,9 @@ import { useStartupProfile } from '../../components/startup/StartupProfile.jsx'
 import { TOOL_ICONS } from '../../constants/tools.js'
 import useApi from '../../hooks/useApi.js'
 import { errorMessage, fieldErrors, get, isProfileRequired, post, toFormData } from '../../api/client.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { isCancelled, payForOrder } from '../../utils/razorpay.js'
+import { formatINR } from '../../utils/format.js'
 import { formatDateTime } from '../../utils/format.js'
 
 const MAX_LENGTH = { text: 300, textarea: 3000 }
@@ -45,11 +48,15 @@ function ToolForm({ tool }) {
   const navigate = useNavigate()
   const location = useLocation()
   const { complete, requireProfile } = useStartupProfile()
+  const { user } = useAuth()
   const [values, setValues] = useState(() => initialValues(tool.fields, location.state?.input))
   const [file, setFile] = useState(null)
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [paying, setPaying] = useState(false)
+  // A payment that went through but whose report failed stays usable: no second charge
+  const [paidId, setPaidId] = useState(null)
 
   const set = (name, v) => {
     setValues((prev) => ({ ...prev, [name]: v }))
@@ -70,17 +77,34 @@ function ToolForm({ tool }) {
   const generate = async () => {
     setFormError('')
     if (!validate()) return
+    let paymentId = paidId
+    if (!paymentId) {
+      setPaying(true)
+      try {
+        const order = (await post('/payments/tool-orders', { toolType: tool.type })).data
+        paymentId = order.credit ?? (await payForOrder(order, { name: user?.name, email: user?.email })).paymentId
+        setPaidId(paymentId)
+      } catch (err) {
+        setPaying(false)
+        if (isCancelled(err)) return setFormError('Payment cancelled. You have not been charged.')
+        if (isProfileRequired(err)) return // the "complete your profile" popup is already open
+        return setFormError(errorMessage(err))
+      }
+      setPaying(false)
+    }
     setBusy(true)
     try {
       const fileField = tool.fields.find((f) => f.type === 'file')
-      const body = fileField ? toFormData({ ...values, [fileField.name]: file }) : values
+      const base = { ...values, paymentId }
+      const body = fileField ? toFormData({ ...base, [fileField.name]: file }) : base
       const res = await post(`/tools/${tool.type}/reports`, body)
+      setPaidId(null)
       navigate(`/startup/tools/${tool.type}/reports/${res.data._id}`)
     } catch (err) {
       setBusy(false)
-      if (isProfileRequired(err)) return // the "complete your profile" popup is already open
+      if (isProfileRequired(err)) return
       setErrors(fieldErrors(err))
-      setFormError(errorMessage(err))
+      setFormError(`${errorMessage(err)} Your payment is safe: press the button again to retry without paying again.`)
     }
   }
 
@@ -116,9 +140,11 @@ function ToolForm({ tool }) {
       )}
 
       <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-line pt-6">
-        <Button type="submit">Generate report</Button>
+        <Button type="submit" disabled={paying}>
+          {paying ? 'Opening payment...' : paidId ? 'Generate report (already paid)' : `Pay ${formatINR(tool.price)} and generate`}
+        </Button>
         <p className="text-sm text-ink-soft">
-          {complete ? 'Takes about a minute. The report is saved under "Your reports".' : 'You will be asked to complete your startup profile first.'}
+          {complete ? 'Secure payment by Razorpay. Takes about a minute. The report is saved under "Your reports".' : 'You will be asked to complete your startup profile first.'}
         </p>
       </div>
     </form>

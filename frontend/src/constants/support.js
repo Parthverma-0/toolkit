@@ -74,8 +74,8 @@ export const FAQS = [
   {
     id: 'su-tools', audience: 'startup', topic: 'tools',
     q: 'How do the Tools work?',
-    a: 'Open Tools, pick one, fill in the form and generate. Toolkit turns your answers into a formal PDF report you can download and share. Reports are limited per hour, so review your answers before generating.',
-    keywords: ['tool', 'report', 'generate', 'pdf', 'ai', 'gemini', 'pitch', 'business plan', 'limit'],
+    a: 'Open Tools, pick one, fill in the form, pay Rs 200 through Razorpay and the report is written for you as a formal PDF you can download and share. If a report fails to generate after you have paid, your payment is kept: press the button again to retry without paying twice. Reports are limited per hour, so review your answers before generating.',
+    keywords: ['tool', 'report', 'generate', 'pdf', 'ai', 'deepseek', 'pay', 'price', 'razorpay', 'pitch', 'business plan', 'limit'],
   },
   {
     id: 'su-tools-limit', audience: 'startup', topic: 'tools',

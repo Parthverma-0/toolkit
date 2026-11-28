@@ -7,12 +7,12 @@ import { ErrorText, Field, Pills, Select, Textarea, TextInput } from '../../comp
 import { VIDEO_CATEGORIES } from '../../constants/enums.js'
 import useApi from '../../hooks/useApi.js'
 import { del, errorMessage, get, patch, post, toFormData } from '../../api/client.js'
-import { formatDate, formatDuration, humanize } from '../../utils/format.js'
+import { formatDate, formatDuration, formatINR, humanize } from '../../utils/format.js'
 
 const SOURCES = [{ id: 'upload', label: 'Upload a file' }, { id: 'external', label: 'YouTube / Vimeo link' }]
 const EMPTY = {
   title: '', description: '', category: 'fundraising', tags: '', sourceType: 'upload', file: null, thumbnail: null,
-  externalUrl: '', durationSeconds: undefined, resources: [],
+  externalUrl: '', durationSeconds: undefined, resources: [], price: '',
 }
 const MAX_VIDEO_MB = 500
 const MAX_THUMB_MB = 5
@@ -53,6 +53,9 @@ function VideosView({ list, reload }) {
 
   const save = async (status) => {
     if (!draft.title.trim()) return setError('Add a title')
+    const price = Number(draft.price)
+    const keepsFree = draft._id && draft.price === 0
+    if (!keepsFree && (!Number.isInteger(price) || price < 499 || price > 5000)) return setError('Set a price between Rs 499 and Rs 5,000')
     if (draft.sourceType === 'upload' && !draft.file && !(draft._id && draft.videoUrl && !draft.externalUrl)) return setError('Choose a video file')
     if (draft.sourceType === 'external' && !/^https:\/\//.test(draft.externalUrl)) return setError('Paste a full https video link')
     if (draft.file && mb(draft.file.size) > MAX_VIDEO_MB) return setError(`The video is larger than ${MAX_VIDEO_MB} MB. Compress it or share a YouTube / Vimeo link instead.`)
@@ -65,7 +68,7 @@ function VideosView({ list, reload }) {
     const body = toFormData({
       title: draft.title.trim(), category: draft.category, description: draft.description.trim(),
       tags: draft.tags.split(',').map((t) => t.trim()).filter(Boolean),
-      status, durationSeconds: draft.durationSeconds,
+      status, durationSeconds: draft.durationSeconds, price: draft.price === 0 ? 0 : Number(draft.price),
       video: draft.sourceType === 'upload' ? draft.file : undefined,
       externalUrl: draft.sourceType === 'external' ? draft.externalUrl.trim() : undefined,
       thumbnail: draft.thumbnail,
@@ -117,7 +120,7 @@ function VideosView({ list, reload }) {
 
   return (
     <div>
-      <PageHeader title="Videos" subtitle="Short lessons founders can watch any time. Published videos appear in every startup's library."
+      <PageHeader title="Videos" subtitle="Premium lessons startups pay to watch. Set your own price from Rs 499; you keep 80% of every sale."
         action={<Button onClick={() => openDraft(null)}>Add video</Button>} />
       <div className="mb-6 grid gap-6 sm:grid-cols-3">
         <Card><Stat value={published.length} label="Published" /></Card>
@@ -132,7 +135,7 @@ function VideosView({ list, reload }) {
                 <div>
                   <p className="text-sm font-medium text-ink">{v.title}</p>
                   <p className="text-xs text-ink-soft">
-                    {[humanize(v.category), v.durationSeconds && formatDuration(v.durationSeconds), v.sourceType === 'external' && 'External link'].filter(Boolean).join(' · ')}
+                    {[v.price ? formatINR(v.price) : 'Free', humanize(v.category), v.durationSeconds && formatDuration(v.durationSeconds), v.sourceType === 'external' && 'External link'].filter(Boolean).join(' · ')}
                     {v.status === 'published' && ` · ${(v.views ?? 0).toLocaleString('en-IN')} views · ${v.likesCount ?? 0} likes · ${formatDate(v.publishedAt)}`}
                   </p>
                 </div>
@@ -169,6 +172,14 @@ function VideosView({ list, reload }) {
             )}
             {draft._id && draft.videoUrl && <VideoPlayer video={draft} />}
             <Field label="Title" htmlFor="vt" required><TextInput id="vt" maxLength={200} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+            <Field label="Price (Rs)" htmlFor="vp" required
+              hint="Startups pay this to watch. Minimum Rs 499, maximum Rs 5,000. ToolKit keeps 20% and you receive 80%.">
+              <TextInput id="vp" type="number" min={499} max={5000} step={1} value={draft.price} placeholder="499"
+                onChange={(e) => setDraft({ ...draft, price: e.target.value === '' ? '' : Number(e.target.value) })} />
+            </Field>
+            {Number(draft.price) >= 499 && (
+              <p className="-mt-2 text-sm text-ink-soft">You earn {formatINR(Number(draft.price) * 0.8)} for each sale.</p>
+            )}
             <Field label="Category" htmlFor="vc" required>
               <Select id="vc" value={draft.category} options={VIDEO_CATEGORIES.map((c) => ({ id: c, label: humanize(c) }))} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
             </Field>

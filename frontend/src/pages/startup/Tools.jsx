@@ -4,12 +4,17 @@ import { IconTile } from '../../components/dashboard/Card.jsx'
 import { PageHeader } from '../../components/dashboard/ui.jsx'
 import { useStartupProfile } from '../../components/startup/StartupProfile.jsx'
 import { TOOLS } from '../../constants/tools.js'
+import useApi from '../../hooks/useApi.js'
+import { get } from '../../api/client.js'
+import { formatINR } from '../../utils/format.js'
 
 // Each tool opens its own page (form + earlier reports). Using a tool needs a complete
 // profile: until then a click opens the "complete your profile" popup, then continues to the tool.
 export default function Tools() {
   const navigate = useNavigate()
   const { complete, requireProfile } = useStartupProfile()
+  const pricing = useApi(() => get('/payments/pricing').then((r) => r.data))
+  const price = pricing.data?.toolReport ?? 200
 
   return (
     <div>
@@ -32,6 +37,7 @@ export default function Tools() {
               {!complete && <Lock size={16} strokeWidth={2} aria-hidden="true" />}
               Open
             </button>
+            <p className="mt-2.5 text-center text-sm text-ink-soft">{formatINR(price)} per report</p>
           </article>
         ))}
       </div>

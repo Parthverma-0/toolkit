@@ -22,5 +22,6 @@ const reportLimiter = rateLimit({
 });
 
 const supportLimiter = make(60, 10, 'Too many messages sent, please try again later');
+const paymentLimiter = make(60, 30, 'Too many payment attempts, please try again later');
 
-module.exports = { authLimiter, otpSendLimiter, reportLimiter, supportLimiter };
+module.exports = { authLimiter, otpSendLimiter, reportLimiter, supportLimiter, paymentLimiter };

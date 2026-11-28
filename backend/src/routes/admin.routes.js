@@ -29,6 +29,7 @@ router.route('/grants/:id')
   .delete(v.id, validate, admin.deleteGrant);
 
 router.use('/investor-network', require('./adminInvestor.routes'));
+router.use('/payments', require('./adminPayments.routes'));
 
 router.patch('/investors/:id', v.setInvestorActive, validate, admin.setInvestorActive);
 

@@ -1,6 +1,6 @@
 const { User, MentorProfile, InvestorProfile } = require('../models');
 const ApiError = require('../utils/ApiError');
-const { SELF_SIGNUP_ROLES } = require('../utils/constants');
+const { SELF_SIGNUP_ROLES, INCUBATOR_ENABLED } = require('../utils/constants');
 const { trackForUser } = require('./funnel.service');
 
 const roleLabel = (role) => ({
@@ -31,6 +31,10 @@ const signInWithGoogle = async (googleProfile, { role, acquisition, intent } = {
     }
     if (existing.status === 'suspended') {
       throw ApiError.forbidden('Your account has been suspended. Contact support.').withCode('ACCOUNT_SUSPENDED');
+    }
+
+    if (existing.role === 'incubator' && !INCUBATOR_ENABLED) {
+      throw ApiError.forbidden('The incubator section is not available yet. We will let you know when it opens.').withCode('ROLE_UNAVAILABLE');
     }
 
     // Someone who closed their own account gets it back by signing in again

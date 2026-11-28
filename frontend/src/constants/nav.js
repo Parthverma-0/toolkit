@@ -1,6 +1,6 @@
 import {
   Activity, Bell, Bookmark, CalendarDays, GraduationCap, Sprout, House, Layers, LayoutGrid, Link2,
-  LifeBuoy, MessagesSquare, Search, Settings, ShieldCheck, SquarePlay, User, Users,
+  LifeBuoy, MessagesSquare, Search, Settings, ShieldCheck, SquarePlay, User, Users, Wallet,
 } from 'lucide-react'
 
 // Sidebar navigation per role. Paths are relative to the role's dashboard root.
@@ -24,6 +24,8 @@ export const MENTOR_NAV = [
   { to: '/mentor', label: 'Home', icon: House, end: true },
   { to: '/mentor/sessions', label: 'Sessions', icon: MessagesSquare },
   { to: '/mentor/videos', label: 'Videos', icon: SquarePlay },
+  { to: '/mentor/series', label: 'Series', icon: Layers },
+  { to: '/mentor/earnings', label: 'Earnings', icon: Wallet },
   { to: '/mentor/events', label: 'Events', icon: CalendarDays },
   { to: '/mentor/profile', label: 'Profile', icon: User },
   { to: '/support', label: 'Help & Support', icon: LifeBuoy },
@@ -43,5 +45,6 @@ export const INVESTOR_NAV = [
 
 export const ADMIN_NAV = [
   { to: '/admin', label: 'Investors', icon: ShieldCheck, end: true },
+  { to: '/admin/payments', label: 'Payments', icon: Wallet },
   { to: '/admin/support', label: 'Support', icon: LifeBuoy },
 ]

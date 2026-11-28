@@ -12,7 +12,7 @@ import Tools from './pages/startup/Tools.jsx'
 import ToolRun from './pages/startup/ToolRun.jsx'
 import ToolReport from './pages/startup/ToolReport.jsx'
 import Mentoring from './pages/startup/Mentoring.jsx'
-import Videos, { VideoDetail } from './pages/startup/Videos.jsx'
+import Videos, { SeriesDetail, VideoDetail } from './pages/startup/Videos.jsx'
 import Investors from './pages/startup/Investors.jsx'
 import Grants from './pages/startup/Grants.jsx'
 import Events from './pages/startup/Events.jsx'
@@ -49,6 +49,8 @@ import Team from './pages/incubator/Team.jsx'
 import MentorHome from './pages/mentor/MentorHome.jsx'
 import MentorSessions from './pages/mentor/MentorSessions.jsx'
 import MentorVideos from './pages/mentor/MentorVideos.jsx'
+import MentorSeries from './pages/mentor/MentorSeries.jsx'
+import MentorEarnings from './pages/mentor/MentorEarnings.jsx'
 import MentorEvents from './pages/mentor/MentorEvents.jsx'
 import MentorProfile from './pages/mentor/MentorProfile.jsx'
 import InvestorOnboarding from './pages/onboarding/InvestorOnboarding.jsx'
@@ -62,10 +64,12 @@ import InvestorProfile from './pages/investor/InvestorProfile.jsx'
 import InvestorSettings from './pages/investor/Settings.jsx'
 import AdminInvestors from './pages/admin/AdminInvestors.jsx'
 import AdminSupport from './pages/admin/AdminSupport.jsx'
+import AdminPayments from './pages/admin/AdminPayments.jsx'
 import Support from './pages/support/Support.jsx'
 import ChatWidget from './components/support/ChatWidget.jsx'
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
 import { InvestorProvider } from './components/investor/InvestorContext.jsx'
+import { INCUBATOR_ENABLED } from './constants/features.js'
 import RequireAuth, { GuestOnly } from './components/RequireAuth.jsx'
 import { StartupProfileProvider } from './components/startup/StartupProfile.jsx'
 
@@ -80,7 +84,7 @@ export default function App() {
       </Route>
       {/* Startups skip onboarding: the profile is asked for in a popup when they first use a tool */}
       <Route path="/onboarding/startup" element={<Navigate to="/startup" replace />} />
-      <Route path="/onboarding/incubator" element={<RequireAuth role="incubator" onboarding><IncubatorOnboarding /></RequireAuth>} />
+      {INCUBATOR_ENABLED && <Route path="/onboarding/incubator" element={<RequireAuth role="incubator" onboarding><IncubatorOnboarding /></RequireAuth>} />}
       <Route path="/onboarding/investor" element={<RequireAuth role="investor" onboarding><InvestorOnboarding /></RequireAuth>} />
       <Route path="/onboarding/mentor" element={<RequireAuth role="mentor" onboarding><MentorOnboarding /></RequireAuth>} />
 
@@ -94,6 +98,7 @@ export default function App() {
         <Route path="mentoring" element={<Mentoring />} />
         <Route path="videos" element={<Videos />} />
         <Route path="videos/:id" element={<VideoDetail />} />
+        <Route path="series/:id" element={<SeriesDetail />} />
         <Route path="investors" element={<Investors />} />
         <Route path="grants" element={<Grants />} />
         <Route path="events" element={<Events />} />
@@ -102,7 +107,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/startup" replace />} />
       </Route>
 
-      <Route path="/incubator" element={<RequireAuth role="incubator"><CrmProvider><DashboardLayout nav={INCUBATOR_NAV} roleLabel="Incubator" orgUrl="/incubators/me" /></CrmProvider></RequireAuth>}>
+      {INCUBATOR_ENABLED && <Route path="/incubator" element={<RequireAuth role="incubator"><CrmProvider><DashboardLayout nav={INCUBATOR_NAV} roleLabel="Incubator" orgUrl="/incubators/me" /></CrmProvider></RequireAuth>}>
         <Route index element={<CrmDashboard />} />
         <Route path="calendar" element={<CrmCalendar />} />
         <Route path="notifications" element={<CrmNotifications />} />
@@ -178,12 +183,14 @@ export default function App() {
         <Route path="settings/fields" element={<CrmSettings section="fields" />} />
         <Route path="settings/system" element={<CrmSettings section="system" />} />
         <Route path="*" element={<Navigate to="/incubator" replace />} />
-      </Route>
+      </Route>}
 
       <Route path="/mentor" element={<RequireAuth role="mentor"><DashboardLayout nav={MENTOR_NAV} roleLabel="Mentor" /></RequireAuth>}>
         <Route index element={<MentorHome />} />
         <Route path="sessions" element={<MentorSessions />} />
         <Route path="videos" element={<MentorVideos />} />
+        <Route path="series" element={<MentorSeries />} />
+        <Route path="earnings" element={<MentorEarnings />} />
         <Route path="events" element={<MentorEvents />} />
         <Route path="profile" element={<MentorProfile />} />
         <Route path="*" element={<Navigate to="/mentor" replace />} />
@@ -203,6 +210,7 @@ export default function App() {
 
       <Route path="/admin" element={<RequireAuth role="admin"><DashboardLayout nav={ADMIN_NAV} roleLabel="Admin" /></RequireAuth>}>
         <Route index element={<AdminInvestors />} />
+        <Route path="payments" element={<AdminPayments />} />
         <Route path="support" element={<AdminSupport />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>

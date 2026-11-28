@@ -1,12 +1,13 @@
 import { Outlet } from 'react-router-dom'
 import { Building2, GraduationCap, Rocket } from 'lucide-react'
 import Wordmark from '../components/Wordmark.jsx'
+import { INCUBATOR_ENABLED } from '../constants/features.js'
 
 const AUDIENCES = [
   { icon: Rocket, title: 'For startups', text: 'Guided tools, mentoring, videos, grants and investor discovery in one place.' },
-  { icon: Building2, title: 'For incubators', text: 'Run cohorts, track milestones and funding, and generate reports.' },
+  INCUBATOR_ENABLED && { icon: Building2, title: 'For incubators', text: 'Run cohorts, track milestones and funding, and generate reports.' },
   { icon: GraduationCap, title: 'For mentors', text: 'Share expertise through videos and 1:1 sessions with founders.' },
-]
+].filter(Boolean)
 
 // Split screen on large screens: white intro panel on the left, auth card on the
 // off-white page on the right. Smaller screens show just the centred card.
@@ -20,7 +21,7 @@ export default function AuthLayout() {
           <h2 className="font-display text-4xl leading-tight font-extrabold tracking-tight text-ink">
             One workspace for the whole startup journey.
           </h2>
-          <p className="mt-3 text-[15px] text-ink-soft">Startups, incubators and mentors working together on Toolkit.</p>
+          <p className="mt-3 text-[15px] text-ink-soft">Startups, mentors and investors working together on Toolkit.</p>
           <ul className="mt-10 grid gap-6">
             {AUDIENCES.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-4">

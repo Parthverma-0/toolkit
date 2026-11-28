@@ -13,7 +13,8 @@ app.set('trust proxy', 1); // correct client IP for rate limiting behind a proxy
 // cross-origin so the frontend (different port/domain) can load /uploads images & videos
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: config.clientUrl, credentials: true }));
-app.use(express.json({ limit: '10mb' }));
+// rawBody is kept for the Razorpay webhook, whose signature is computed over the exact bytes
+app.use(express.json({ limit: '10mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 

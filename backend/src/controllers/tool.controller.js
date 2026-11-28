@@ -1,8 +1,9 @@
-const { ToolSubmission } = require('../models');
+const { ToolSubmission, Payment } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { listPublic, findTool, publicTool } = require('../config/tools');
-const gemini = require('../services/gemini.service');
+const deepseek = require('../services/deepseek.service');
+const payments = require('../services/payment.service');
 const { generateReport } = require('../services/toolReport.service');
 
 const LIMITS = { text: 300, textarea: 3000 };
@@ -65,19 +66,28 @@ const createReport = asyncHandler(async (req, res) => {
   const tool = toolOr404(req.params.type);
   const file = req.file;
   const input = readInputs(tool, req.body, file);
-  if (!gemini.isConfigured()) throw gemini.notConfigured();
+  if (!deepseek.isConfigured()) throw deepseek.notConfigured();
 
-  const output = await generateReport({ tool, startup: req.startup, input, file });
-  const submission = await ToolSubmission.create({
-    startup: req.startup._id,
-    user: req.user._id,
-    toolType: tool.type,
-    title: output.title,
-    input,
-    attachments: file ? [{ name: file.originalname }] : [],
-    output: { ...output, generatedAt: new Date() },
-    status: 'completed',
-  });
+  // Paid first (Razorpay, Rs 200). The payment is reserved for this report and handed back if generation fails.
+  const payment = await payments.claimToolPayment({ user: req.user, toolType: tool.type, paymentId: req.body.paymentId });
+  let submission;
+  try {
+    const output = await generateReport({ tool, startup: req.startup, input, file });
+    submission = await ToolSubmission.create({
+      startup: req.startup._id,
+      user: req.user._id,
+      toolType: tool.type,
+      title: output.title,
+      input,
+      attachments: file ? [{ name: file.originalname }] : [],
+      output: { ...output, generatedAt: new Date() },
+      status: 'completed',
+    });
+  } catch (err) {
+    await payments.releaseToolPayment(payment);
+    throw err;
+  }
+  await Payment.updateOne({ _id: payment._id }, { consumedBy: submission._id });
   res.status(201).json({ success: true, data: submission });
 });
 

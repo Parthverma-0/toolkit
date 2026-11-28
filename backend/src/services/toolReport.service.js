@@ -1,8 +1,8 @@
 // Generates a tool report: profile context (retrieved from MongoDB) + the founder's inputs
-// -> Gemini -> sanitized report JSON that the frontend renders as a formal PDF.
+// -> DeepSeek -> sanitized report JSON that the frontend renders as a formal PDF.
 const { Founder, StartupMetric, Achievement, ToolSubmission } = require('../models');
-const gemini = require('./gemini.service');
-const config = require('../config');
+const deepseek = require('./deepseek.service');
+const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 const ApiError = require('../utils/ApiError');
 const { SCHEMA_TEXT, sanitizeReport, parseJson } = require('./reportSchema');
 
@@ -75,7 +75,7 @@ const inputsText = (tool, input) => tool.fields
   .map((f) => `### ${f.label}\n${String(input[f.name]).trim()}`)
   .join('\n\n') || '(no additional inputs)';
 
-const systemPrompt = (tool, search) => `You are a senior startup analyst at ToolKit, a platform for startups and incubators in India. You write formal, complete business documents for founders.
+const systemPrompt = (tool) => `You are a senior startup analyst at ToolKit, a platform for startups and incubators in India. You write formal, complete business documents for founders.
 
 Task: write a ${tool.name} report.
 ${tool.brief}
@@ -89,7 +89,8 @@ Writing rules:
 - Use plain characters only: no arrows, ticks or special symbols.
 - Diagrams only where they carry numbers (budgets, forecasts, scores, market sizes). Use tables for comparisons.
 - Be specific to this startup; avoid statements that would fit any company.
-${search ? '- Use Google Search for current market and competitor facts. Mention the source name in the sentence where you use it.' : '- You have no web access. Base market and competitor statements on general knowledge and label figures as estimates.'}
+- You have no web access. Base market and competitor statements on general knowledge and label figures as estimates.
+- Length: the whole JSON answer must stay under about 4,500 words, so keep each section focused and do not pad.
 
 Required sections, in this order (block types in brackets):
 ${tool.outline.map((s, i) => `${i + 1}. ${s}`).join('\n')}
@@ -97,21 +98,34 @@ ${tool.outline.length + 1}. Assumptions (bullets listing every estimate and assu
 
 ${SCHEMA_TEXT}`;
 
+// The pitch deck is read as text: DeepSeek takes no file input, so the PDF's text layer is extracted
+const MAX_DECK_CHARS = 30000;
+async function deckText(file) {
+  let text = '';
+  try {
+    text = (await pdfParse(file.buffer)).text || '';
+  } catch (err) {
+    console.error('[toolReport] deck unreadable', err.message);
+  }
+  text = text.replace(/\n{3,}/g, '\n\n').trim();
+  if (text.length < 80) {
+    throw ApiError.badRequest('We could not read any text in this deck. Export it as a text-based PDF (not scanned images) and try again.')
+      .withCode('DECK_UNREADABLE');
+  }
+  return text.slice(0, MAX_DECK_CHARS);
+}
+
 // Runs the AI and returns a report object ready to store and render
 async function generateReport({ tool, startup, input, file }) {
-  const search = Boolean(tool.webSearch && config.gemini.webSearch);
   const context = await buildProfileContext(startup);
-  const parts = [
-    { text: `# Startup profile (from ToolKit)\n${context}` },
-    { text: `# Founder's inputs for this report\n${inputsText(tool, input)}` },
+  const sections = [
+    `# Startup profile (from ToolKit)\n${context}`,
+    `# Founder's inputs for this report\n${inputsText(tool, input)}`,
   ];
-  if (file) {
-    parts.push({ text: `# Attached file: ${file.originalname}` });
-    parts.push({ inlineData: { mimeType: file.mimetype, data: file.buffer.toString('base64') } });
-  }
-  parts.push({ text: `Write the ${tool.name} report now as the JSON object described.` });
+  if (file) sections.push(`# Text of the attached pitch deck (${file.originalname}), page by page\n${await deckText(file)}`);
+  sections.push(`Write the ${tool.name} report now as the JSON object described.`);
 
-  const result = await gemini.generate({ system: systemPrompt(tool, search), parts, json: true, search });
+  const result = await deepseek.generate({ system: systemPrompt(tool), user: sections.join('\n\n'), json: true });
   const parsed = parseJson(result.text);
   const report = parsed && sanitizeReport(parsed, tool.name);
   if (!report || report.sections.length < 2) {
@@ -123,7 +137,7 @@ async function generateReport({ tool, startup, input, file }) {
     ...report,
     tool: tool.name,
     startup: { name: startup.name, sector: sectorLabel(startup.sector), stage: stageLabel(startup.stage) },
-    sources: result.sources,
+    sources: [],
     model: result.model,
   };
 }

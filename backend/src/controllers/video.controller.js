@@ -1,12 +1,14 @@
-const { Video } = require('../models');
+const { Video, VideoSeries } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { pick } = require('../utils/object');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { forViewer } = require('../utils/videoEmbed');
 const { toPublicUrl, removeFile } = require('../services/storage.service');
+const payments = require('../services/payment.service');
+const pricing = require('../config/pricing');
 
-const EDITABLE_FIELDS = ['title', 'description', 'category', 'tags', 'status', 'durationSeconds', 'resources'];
+const EDITABLE_FIELDS = ['title', 'description', 'category', 'tags', 'status', 'durationSeconds', 'resources', 'price'];
 const MENTOR_FIELDS = 'name avatar';
 const SORTS = { latest: { publishedAt: -1 }, popular: { views: -1 }, most_liked: { likesCount: -1 } };
 
@@ -18,6 +20,30 @@ const findOwnVideo = async (id, user) => {
   if (!video) throw ApiError.notFound('Video not found');
   if (!isOwner(video, user)) throw ApiError.forbidden('You can only manage your own videos');
   return video;
+};
+
+
+// Premium videos: only the owner, admins and buyers (directly or via a series) get the player
+// address and attached resources. Everyone else sees the listing with `locked: true`.
+const present = (video, { user, owned }) => {
+  const owner = isOwner(video, user);
+  const unlocked = owner || user.role === 'admin' || !video.price || owned.has(String(video._id));
+  const obj = owner ? (video.toObject ? video.toObject() : { ...video }) : forViewer(video);
+  if (!unlocked) {
+    obj.videoUrl = null;
+    obj.resources = [];
+  }
+  obj.locked = !unlocked;
+  return obj;
+};
+
+// price must be Rs 499 - 5,000; a free (price 0) video is only allowed to stay free
+const checkPrice = (price, currentPrice) => {
+  if (price === undefined) return;
+  if (price === 0 && currentPrice === 0) return;
+  if (price < pricing.VIDEO_MIN_PRICE || price > pricing.VIDEO_MAX_PRICE) {
+    throw ApiError.badRequest(`Price must be between Rs ${pricing.VIDEO_MIN_PRICE} and Rs ${pricing.VIDEO_MAX_PRICE}`);
+  }
 };
 
 // Uploaded file wins over externalUrl; returns null when neither was given
@@ -32,6 +58,9 @@ const resolveSource = (req) => {
 const createVideo = asyncHandler(async (req, res) => {
   const source = resolveSource(req);
   if (!source) throw ApiError.badRequest('Upload a video file or provide externalUrl');
+
+  if (req.body.price === undefined) throw ApiError.badRequest(`Set a price between Rs ${pricing.VIDEO_MIN_PRICE} and Rs ${pricing.VIDEO_MAX_PRICE}`);
+  checkPrice(req.body.price, -1);
 
   const thumbnail = req.files?.thumbnail?.[0];
   const data = { ...pick(req.body, EDITABLE_FIELDS), ...source, mentor: req.user._id };
@@ -61,7 +90,8 @@ const listVideos = asyncHandler(async (req, res) => {
     Video.countDocuments(filter),
   ]);
 
-  res.json({ success: true, data: items.map(forViewer), pagination: paginationMeta(pagination, total) });
+  const owned = await payments.accessibleVideoIds(req.user._id, items);
+  res.json({ success: true, data: items.map((v) => present(v, { user: req.user, owned })), pagination: paginationMeta(pagination, total) });
 });
 
 // GET /api/videos/mine?status=  (mentor's own videos, every status)
@@ -91,8 +121,20 @@ const getVideo = asyncHandler(async (req, res) => {
     video.views += 1;
   }
   const likedByMe = Boolean(await Video.exists({ _id: video._id, likes: req.user._id }));
+  const owned = owner || !video.price || !(await payments.hasVideoAccess(req.user._id, video))
+    ? new Set() : new Set([String(video._id)]);
 
-  res.json({ success: true, data: { ...(owner ? video.toObject() : forViewer(video)), likedByMe } });
+  // published series that include this video, so a locked video can offer the bundle
+  const series = await VideoSeries.find({ videos: video._id, status: 'published' }).select('title price videos').lean();
+
+  res.json({
+    success: true,
+    data: {
+      ...present(video, { user: req.user, owned }),
+      likedByMe,
+      series: series.map((s) => ({ _id: s._id, title: s.title, price: s.price, videoCount: s.videos.length })),
+    },
+  });
 });
 
 // PATCH /api/videos/:id  (owner; can replace video file / thumbnail)
@@ -100,6 +142,7 @@ const updateVideo = asyncHandler(async (req, res) => {
   const video = await findOwnVideo(req.params.id, req.user);
   const oldFiles = [];
 
+  checkPrice(req.body.price, video.price);
   Object.assign(video, pick(req.body, EDITABLE_FIELDS));
 
   const source = resolveSource(req);
