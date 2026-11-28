@@ -18,7 +18,11 @@ const getMyProfile = asyncHandler(async (req, res) => {
 const upsertMyProfile = asyncHandler(async (req, res) => {
   const update = pick(req.body, PROFILE_FIELDS);
   const photo = req.files?.photo?.[0];
-  const existing = await MentorProfile.findOne({ user: req.user._id }).select('photo');
+  const existing = await MentorProfile.findOne({ user: req.user._id }).select('photo linkedin');
+  // LinkedIn is mandatory: required when the profile is created, and it can't be blanked later
+  const linkedin = 'linkedin' in update ? String(update.linkedin || '').trim() : existing?.linkedin;
+  if (!existing && !linkedin) throw ApiError.badRequest('LinkedIn profile is required').withCode('VALIDATION_ERROR');
+  if ('linkedin' in update && !linkedin) throw ApiError.badRequest('LinkedIn profile is required').withCode('VALIDATION_ERROR');
   if (photo) update.photo = toPublicUrl(photo);
 
   const profile = await MentorProfile.findOneAndUpdate(

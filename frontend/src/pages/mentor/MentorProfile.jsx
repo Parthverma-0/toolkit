@@ -40,6 +40,7 @@ function ProfileView({ profile, setProfile }) {
   const save = async () => {
     if (!draft.designation.trim() || !draft.organization.trim()) return setError('Designation and organisation are required')
     if (!draft.expertise.length) return setError('Pick at least one area of expertise')
+    if (!/^https?:\/\/([\w-]+\.)*linkedin\.com\/\S+/i.test((draft.linkedin || '').trim())) return setError('Enter your LinkedIn profile link, e.g. https://linkedin.com/in/your-name')
     setSaving(true)
     try {
       await persist({
@@ -107,7 +108,7 @@ function ProfileView({ profile, setProfile }) {
             <Field label="Bio" htmlFor="pb" required hint={`${draft.bio.length} / 2000`}><Textarea id="pb" rows={4} maxLength={2000} value={draft.bio} onChange={(e) => setDraft({ ...draft, bio: e.target.value })} /></Field>
             <Field label="Expertise" required><MultiToggle label="Expertise" options={EXPERTISE} value={draft.expertise} onChange={(expertise) => setDraft({ ...draft, expertise })} /></Field>
             <Field label="Sectors" optional><MultiToggle label="Sectors" options={SECTORS} value={draft.sectors} onChange={(sectors) => setDraft({ ...draft, sectors })} /></Field>
-            <Field label="LinkedIn" htmlFor="pl" optional><TextInput id="pl" value={draft.linkedin} onChange={(e) => setDraft({ ...draft, linkedin: e.target.value })} /></Field>
+            <Field label="LinkedIn" htmlFor="pl" required><TextInput id="pl" value={draft.linkedin} onChange={(e) => setDraft({ ...draft, linkedin: e.target.value })} /></Field>
             <Field label="Website" htmlFor="pw" optional><TextInput id="pw" value={draft.website} onChange={(e) => setDraft({ ...draft, website: e.target.value })} /></Field>
             {error && <p className="text-xs text-red-600">{error}</p>}
           </div>

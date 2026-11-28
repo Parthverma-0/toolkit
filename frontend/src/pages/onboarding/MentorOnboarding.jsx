@@ -26,6 +26,8 @@ function validate(step, f) {
     if (!f.organization.trim()) e.organization = 'Enter your organisation'
     if (f.yearsOfExperience === '' || +f.yearsOfExperience < 0) e.yearsOfExperience = 'Enter years of experience'
     if (f.bio.trim().length < 40) e.bio = 'Write at least 40 characters so founders know how you can help'
+    if (!f.linkedin.trim()) e.linkedin = 'Enter your LinkedIn profile link'
+    else if (!/^https?:\/\/([\w-]+\.)*linkedin\.com\/\S+/i.test(f.linkedin.trim())) e.linkedin = 'Enter a LinkedIn link, e.g. https://linkedin.com/in/your-name'
   }
   if (step === 1) {
     if (!f.expertise.length) e.expertise = 'Pick at least one area'
@@ -59,7 +61,7 @@ export default function MentorOnboarding() {
         organization: form.organization.trim(),
         yearsOfExperience: Number(form.yearsOfExperience),
         bio: form.bio.trim(),
-        linkedin: form.linkedin.trim() || undefined,
+        linkedin: form.linkedin.trim(),
         website: form.website.trim() || undefined,
         expertise: form.expertise,
         sectors: form.sectors,
@@ -122,8 +124,8 @@ export default function MentorOnboarding() {
                     placeholder="What have you built or backed, and what do founders usually come to you for?" />
                 </Field>
                 <div className="grid gap-6 sm:grid-cols-2">
-                  <Field label="LinkedIn" htmlFor="mli" optional>
-                    <TextInput id="mli" value={form.linkedin} onChange={(e) => set({ linkedin: e.target.value })} />
+                  <Field label="LinkedIn" htmlFor="mli" required error={errors.linkedin}>
+                    <TextInput id="mli" type="url" value={form.linkedin} error={errors.linkedin} placeholder="https://linkedin.com/in/your-name" onChange={(e) => set({ linkedin: e.target.value })} />
                   </Field>
                   <Field label="Website" htmlFor="mweb" optional>
                     <TextInput id="mweb" value={form.website} onChange={(e) => set({ website: e.target.value })} />

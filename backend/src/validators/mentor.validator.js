@@ -16,7 +16,9 @@ const upsertProfile = [
   body('sectors').optional().customSanitizer(toArray)
     .custom((arr) => arr.every((v) => SECTORS.includes(v)))
     .withMessage(`sectors values must be from: ${SECTORS.join(', ')}`),
-  body(['linkedin', 'website']).optional({ values: 'falsy' }).isURL().withMessage('must be a valid URL'),
+  body('website').optional({ values: 'falsy' }).isURL().withMessage('must be a valid URL'),
+  body('linkedin').optional({ values: 'falsy' }).isURL().withMessage('must be a valid URL')
+    .custom((v) => /^https?:\/\/([\w-]+\.)*linkedin\.com\/\S+/i.test(v)).withMessage('must be a LinkedIn profile link, e.g. https://linkedin.com/in/your-name'),
   body('availability').optional().customSanitizer(toJson)
     .isArray().withMessage('availability must be an array')
     .custom((slots) => slots.every((s) => DAYS.includes(s.day) && TIME.test(s.from) && TIME.test(s.to) && s.from < s.to))
