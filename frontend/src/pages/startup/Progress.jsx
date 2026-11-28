@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Card, Empty } from '../../components/dashboard/Card.jsx'
+import { Card, Empty, Stat } from '../../components/dashboard/Card.jsx'
 import { Button, Drawer, PageHeader, StatusPill, useToast } from '../../components/dashboard/ui.jsx'
 import Async from '../../components/dashboard/Async.jsx'
 import { ErrorText } from '../../components/ui/Field.jsx'
@@ -11,14 +11,68 @@ import { formatDate } from '../../utils/format.js'
 
 const FIELDS = [...PERIOD_FIELDS, ...PROGRESS_FIELDS]
 
-// A startup in an incubator sends it a monthly or quarterly progress report
+const TOOL_NAMES = {
+  pitch_deck_review: 'Pitch deck review', marketing_plan: 'Marketing plan', competitor_analysis: 'Competitor analysis', idea_validation: 'Idea validation',
+  market_research: 'Market research', gtm_strategy: 'Go-to-market strategy', swot_analysis: 'SWOT analysis', financial_projections: 'Financial projections',
+}
+
+// Everything the startup did on the platform (works without an incubator), then the incubator reports if it has one
 export default function Progress() {
+  const activity = useApi(() => get('/startups/me/activity-report').then((r) => r.data))
+  return (
+    <div>
+      <PageHeader title="Progress report" subtitle="A summary of your journey on Startup Toolkit: mentoring, reports, investors, grants and events." />
+      <Async state={activity}>
+        {(a) => (
+          <div className="grid gap-8">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <Card><Stat value={a.sessions.total} label="Mentoring sessions" /><p className="mt-2 text-sm text-ink-soft">{a.sessions.completed} completed, {a.sessions.upcoming} upcoming</p></Card>
+              <Card><Stat value={a.reports.total} label="Reports generated" /><p className="mt-2 text-sm text-ink-soft">AI reports from the tools</p></Card>
+              <Card><Stat value={a.investors.connected} label="Investors connected" /><p className="mt-2 text-sm text-ink-soft">{a.investors.pending} request(s) pending</p></Card>
+              <Card><Stat value={a.grants.applied} label="Grants applied" /><p className="mt-2 text-sm text-ink-soft">{a.grants.approved} approved, {a.grants.inReview} in review</p></Card>
+              <Card><Stat value={a.events.registered} label="Events registered" /><p className="mt-2 text-sm text-ink-soft">{a.events.attended} attended</p></Card>
+              <Card><Stat value={a.learning.videosPurchased} label="Videos bought" /></Card>
+              <Card><Stat value={a.metricsLogged} label="Metric entries logged" /></Card>
+              <Card><Stat value={Object.keys(a.reports.byTool).length} label="Tools used" /><p className="mt-2 text-sm text-ink-soft">of 8</p></Card>
+            </div>
+            <div className="grid gap-5 lg:grid-cols-2">
+              <Card title="Reports by tool">
+                {Object.keys(a.reports.byTool).length === 0 ? <Empty>No reports yet. Open Tools to generate your first one.</Empty> : (
+                  <ul className="divide-y divide-line">
+                    {Object.entries(a.reports.byTool).map(([type, n]) => (
+                      <li key={type} className="flex items-center justify-between py-2.5 text-sm"><span className="text-ink">{TOOL_NAMES[type] || type}</span><span className="font-semibold text-ink">{n}</span></li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+              <Card title="Recent activity">
+                {a.activity.length === 0 ? <Empty>Nothing yet. Your sessions, reports, investor connections and grant applications will appear here.</Empty> : (
+                  <ul className="divide-y divide-line">
+                    {a.activity.map((x, i) => (
+                      <li key={i} className="flex items-start justify-between gap-4 py-2.5 text-sm"><span className="text-ink">{x.text}</span><span className="shrink-0 text-ink-soft">{formatDate(x.at)}</span></li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </div>
+            {a.startup.incubated && <IncubatorReports />}
+          </div>
+        )}
+      </Async>
+    </div>
+  )
+}
+
+function IncubatorReports() {
   const state = useApi(() => get('/startups/me/progress').then((r) => ({ list: r.data, incubator: r.incubator?.name })))
   const [editing, setEditing] = useState(null)
   return (
     <div>
-      <PageHeader title="Progress reports" subtitle="Share your numbers with your incubator every month or quarter. They review them, may ask for a correction, and use the approved figures to track your progress."
-        action={state.data && <Button onClick={() => setEditing({})}>New report</Button>} />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-bold text-ink">Reports to your incubator</h2>
+        {state.data && <Button onClick={() => setEditing({})}>New report</Button>}
+      </div>
+      <p className="mb-5 text-ink-soft">Share your numbers with your incubator every month or quarter. They review them, may ask for a correction, and use the approved figures to track your progress.</p>
       <Async state={state}>
         {({ list, incubator }) => (
           <Card title={incubator ? `Reports to ${incubator}` : 'Reports'}>

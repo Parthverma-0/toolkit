@@ -20,6 +20,7 @@ router.get('/mine', payment.listMine);
 router.post('/tool-orders', paymentLimiter, requireCompleteProfile, body('toolType').isString(), validate, payment.createToolOrder);
 router.post('/video-orders', paymentLimiter, requireCompleteProfile, body('videoId').isMongoId(), validate, payment.createVideoOrder);
 router.post('/series-orders', paymentLimiter, requireCompleteProfile, body('seriesId').isMongoId(), validate, payment.createSeriesOrder);
+router.post('/event-orders', paymentLimiter, requireCompleteProfile, body('eventId').isMongoId(), validate, payment.createEventOrder);
 router.post(
   '/verify',
   body('razorpay_order_id').isString().notEmpty(),

@@ -24,7 +24,7 @@ export const FAQS = [
   {
     id: 'signin', audience: 'all', topic: 'account',
     q: 'How do I sign in or create an account?',
-    a: 'Toolkit uses Google sign-in. Choose "Continue with Google" on the login page. When you sign up for the first time you pick your role (startup, incubator, mentor or investor); this cannot be changed later, so choose the one that matches how you will use Toolkit.',
+    a: 'Startup Toolkit uses Google sign-in. Choose "Continue with Google" on the login page. When you sign up for the first time you pick your role (startup, incubator, mentor or investor); this cannot be changed later, so choose the one that matches how you will use Startup Toolkit.',
     keywords: ['login', 'log in', 'sign in', 'signup', 'sign up', 'register', 'google', 'account', 'create'],
   },
   {
@@ -59,7 +59,7 @@ export const FAQS = [
   },
   {
     id: 'contact', audience: 'all', topic: 'other',
-    q: 'How do I reach the Toolkit team?',
+    q: 'How do I reach the Startup Toolkit team?',
     a: 'Use the "Contact us" form on the support page, or ask here in the chat and choose "Talk to a person". We reply by email, usually within one to two working days.',
     keywords: ['contact', 'human', 'person', 'agent', 'team', 'talk', 'call', 'phone', 'email us', 'reach'],
   },
@@ -68,7 +68,7 @@ export const FAQS = [
   {
     id: 'su-profile', audience: 'startup', topic: 'profile',
     q: 'Why am I asked to complete my profile?',
-    a: 'You can explore the dashboard straight away. The first time you use a tool, apply to something or request a connection, Toolkit asks for your startup profile so reports and applications carry the right details. It takes a few minutes and you can edit it later under Profile.',
+    a: 'You can explore the dashboard straight away. The first time you use a tool, apply to something or request a connection, Startup Toolkit asks for your startup profile so reports and applications carry the right details. It takes a few minutes and you can edit it later under Profile.',
     keywords: ['profile', 'complete', 'popup', 'onboarding', 'details', 'incomplete'],
   },
   {
@@ -122,7 +122,7 @@ export const FAQS = [
   {
     id: 'su-videos', audience: 'startup', topic: 'tools',
     q: 'Where are the learning videos?',
-    a: 'Open Videos in the sidebar. Mentors publish short lessons on fundraising, go-to-market and more; you can search, filter by category and like the ones you find useful. Step-by-step Toolkit tutorials are on the support page.',
+    a: 'Open Videos in the sidebar. Mentors publish short lessons on fundraising, go-to-market and more; you can search, filter by category and like the ones you find useful. Step-by-step Startup Toolkit tutorials are on the support page.',
     keywords: ['video', 'videos', 'learn', 'lesson', 'tutorial', 'course', 'watch', 'youtube'],
   },
 
@@ -174,7 +174,7 @@ export const FAQS = [
   {
     id: 'me-verify', audience: 'mentor', topic: 'profile',
     q: 'When will my mentor profile be verified?',
-    a: 'After you finish onboarding, the Toolkit team reviews your profile. You are listed for startups once it is verified. If it takes longer than a few days, write to us from the Contact form.',
+    a: 'After you finish onboarding, the Startup Toolkit team reviews your profile. You are listed for startups once it is verified. If it takes longer than a few days, write to us from the Contact form.',
     keywords: ['verify', 'verified', 'approval', 'approve', 'profile', 'review', 'listed', 'pending'],
   },
   {
@@ -194,13 +194,13 @@ export const FAQS = [
   {
     id: 'iv-onboarding', audience: 'investor', topic: 'profile',
     q: 'Why do I need to complete my full profile first?',
-    a: 'Founders see your profile before accepting a connection, so Toolkit asks investors to complete it before opening the dashboard. It takes four short steps and you can edit it later.',
+    a: 'Founders see your profile before accepting a connection, so Startup Toolkit asks investors to complete it before opening the dashboard. It takes four short steps and you can edit it later.',
     keywords: ['profile', 'onboarding', 'complete', 'dashboard', 'steps', 'first'],
   },
   {
     id: 'iv-verify', audience: 'investor', topic: 'profile',
     q: 'What does investor verification mean?',
-    a: 'The Toolkit team reviews each investor profile. Verified investors carry a verified mark that helps founders trust the request. If more information is needed, you will see what to add on your profile.',
+    a: 'The Startup Toolkit team reviews each investor profile. Verified investors carry a verified mark that helps founders trust the request. If more information is needed, you will see what to add on your profile.',
     keywords: ['verify', 'verified', 'verification', 'badge', 'approval', 'trust'],
   },
   {

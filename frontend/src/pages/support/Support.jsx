@@ -149,7 +149,7 @@ export default function Support() {
         <section id="contact" className="mt-14 grid gap-8 lg:grid-cols-[1fr_1.6fr]" aria-labelledby="contact-h">
           <div>
             <h2 id="contact-h" className="font-display text-2xl font-extrabold tracking-tight text-ink">Still need help?</h2>
-            <p className="mt-2 text-ink-soft">Send us a message and the Toolkit team will reply by email, usually within one to two working days.</p>
+            <p className="mt-2 text-ink-soft">Send us a message and the Startup Toolkit team will reply by email, usually within one to two working days.</p>
             <p className="mt-5 flex items-center gap-2 text-sm text-ink-soft"><Mail size={16} aria-hidden="true" /> You can also use the chat button at the bottom right of any page.</p>
           </div>
           <div className="rounded-2xl border border-line bg-white p-6">

@@ -21,7 +21,7 @@ export default function AuthLayout() {
           <h2 className="font-display text-4xl leading-tight font-extrabold tracking-tight text-ink">
             One workspace for the whole startup journey.
           </h2>
-          <p className="mt-3 text-[15px] text-ink-soft">Startups, mentors and investors working together on Toolkit.</p>
+          <p className="mt-3 text-[15px] text-ink-soft">Startups, mentors and investors working together on Startup Toolkit.</p>
           <ul className="mt-10 grid gap-6">
             {AUDIENCES.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-4">
@@ -36,7 +36,7 @@ export default function AuthLayout() {
             ))}
           </ul>
         </div>
-        <p className="text-xs text-ink-soft">© {new Date().getFullYear()} Toolkit</p>
+        <p className="text-xs text-ink-soft">© {new Date().getFullYear()} Startup Toolkit</p>
       </aside>
 
       <main className="flex min-h-screen items-center justify-center px-4 py-10">

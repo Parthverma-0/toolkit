@@ -145,7 +145,7 @@ const PREFS = [
   ['connections', 'Connection requests', 'When a founder sends, accepts or declines a request.'],
   ['messages', 'New messages', 'When a connected founder writes to you.'],
   ['matches', 'New matching startups', 'When startups that fit your preferences join.'],
-  ['announcements', 'Platform announcements', 'News and updates from the Toolkit team.'],
+  ['announcements', 'Platform announcements', 'News and updates from the Startup Toolkit team.'],
 ]
 
 function NotificationPrefs() {

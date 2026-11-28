@@ -37,7 +37,7 @@ function TicketDrawer({ ticket, onClose, onSaved }) {
       footer={<Button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>}>
       <dl className="space-y-3">
         <Detail label="From">{ticket.name}</Detail>
-        <Detail label="Email"><a className="text-brand underline" href={`mailto:${ticket.email}?subject=${encodeURIComponent(`Re: ${ticket.subject || 'your Toolkit support message'}`)}`}>{ticket.email}</a></Detail>
+        <Detail label="Email"><a className="text-brand underline" href={`mailto:${ticket.email}?subject=${encodeURIComponent(`Re: ${ticket.subject || 'your Startup Toolkit support message'}`)}`}>{ticket.email}</a></Detail>
         <Detail label="Role">{ticket.role || 'Not signed in'}</Detail>
         <Detail label="Topic">{labelOf(TICKET_CATEGORIES, ticket.category)}</Detail>
         <Detail label="Sent from">{ticket.source === 'chat' ? 'Help chat' : 'Support page'}{ticket.page ? ` (${ticket.page})` : ''}</Detail>

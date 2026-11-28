@@ -11,7 +11,7 @@ import { formatDateTime, humanize } from '../../utils/format.js'
 const opts = (l) => l.map((x) => ({ id: x, label: humanize(x) }))
 const MODES = opts(['online', 'offline', 'hybrid'])
 const VISIBILITY = [{ id: 'public', label: 'Everyone' }, { id: 'incubator_only', label: 'My startups' }, { id: 'cohort_only', label: 'One cohort' }]
-const EMPTY = { title: '', type: 'workshop', mode: 'online', startsAt: '', endsAt: '', venue: '', meetingLink: '', capacity: '', visibility: 'public', cohort: '', description: '' }
+const EMPTY = { title: '', type: 'workshop', mode: 'online', startsAt: '', endsAt: '', venue: '', meetingLink: '', capacity: '', price: '', visibility: 'public', cohort: '', description: '' }
 
 // ISO date -> value for <input type="datetime-local"> in local time
 const toLocalInput = (iso) => {
@@ -60,12 +60,14 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
     if (draft.endsAt <= draft.startsAt) return setError('End must be after start')
     if (draft.mode !== 'online' && !draft.venue.trim()) return setError('Add a venue for in-person events')
     if (draft.visibility === 'cohort_only' && !draft.cohort) return setError('Pick the cohort')
+    if (!isIncubator && draft.price !== '' && (Number(draft.price) < 50 || Number(draft.price) > 50000)) return setError('Ticket price must be between Rs 50 and Rs 50,000, or empty for a free event')
     const body = {
       title: draft.title.trim(), type: draft.type, mode: draft.mode, description: draft.description.trim() || undefined,
       startsAt: new Date(draft.startsAt).toISOString(), endsAt: new Date(draft.endsAt).toISOString(),
       venue: draft.mode !== 'online' ? draft.venue.trim() : undefined,
       meetingLink: draft.mode !== 'offline' ? draft.meetingLink.trim() || undefined : undefined,
       capacity: draft.capacity === '' ? null : Number(draft.capacity),
+      price: !isIncubator && draft.price !== '' ? Number(draft.price) : 0,
       visibility: draft.visibility, cohort: draft.visibility === 'cohort_only' ? draft.cohort : null,
     }
     run(async () => {
@@ -91,7 +93,7 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
     setError('')
     setDraft({
       ...EMPTY, ...e, startsAt: toLocalInput(e.startsAt), endsAt: toLocalInput(e.endsAt),
-      capacity: e.capacity ?? '', venue: e.venue ?? '', meetingLink: e.meetingLink ?? '', description: e.description ?? '', cohort: e.cohort ?? '',
+      capacity: e.capacity ?? '', price: e.price || '', venue: e.venue ?? '', meetingLink: e.meetingLink ?? '', description: e.description ?? '', cohort: e.cohort ?? '',
     })
   }
 
@@ -115,6 +117,7 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
                       <p className="text-xs text-ink-soft">{humanize(e.type)} · {humanize(e.mode)} · {formatDateTime(e.startsAt)} · {VISIBILITY.find((v) => v.id === e.visibility)?.label}</p>
                     </div>
                     <div className="flex items-center gap-3">
+                      {e.price > 0 && <span className="text-sm font-medium text-ink tabular-nums">Rs {e.price}</span>}
                       {e.capacity && <span className="text-sm text-ink-soft tabular-nums">{e.capacity} seats</span>}
                       <StatusPill status={e.status === 'published' ? 'open' : e.status} label={e.status === 'published' ? 'Published' : undefined} />
                     </div>
@@ -196,6 +199,11 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
             {draft.mode !== 'online' && <Field label="Venue" htmlFor="evv" required><TextInput id="evv" value={draft.venue} onChange={(e) => setDraft({ ...draft, venue: e.target.value })} /></Field>}
             {draft.mode !== 'offline' && <Field label="Meeting link" htmlFor="evl" optional hint="Shown to registered attendees only."><TextInput id="evl" value={draft.meetingLink} placeholder="https://" onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })} /></Field>}
             <Field label="Capacity" htmlFor="evc" optional><TextInput id="evc" type="number" min={1} value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: e.target.value })} /></Field>
+            {!isIncubator && (
+              <Field label="Ticket price (Rs)" htmlFor="evp" optional hint="Leave empty for a free event. Startups pay this to register; Startup Toolkit keeps 10% and you receive 90%. The price cannot change once someone has registered.">
+                <TextInput id="evp" type="number" min={50} max={50000} value={draft.price} disabled={Boolean(draft._id && draft.price)} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
+              </Field>
+            )}
             {visibilityOptions.length > 1 && (
               <Field label="Who can join" required><Pills label="Visibility" options={visibilityOptions} value={draft.visibility} onChange={(visibility) => setDraft({ ...draft, visibility })} /></Field>
             )}

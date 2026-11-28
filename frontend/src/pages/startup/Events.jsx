@@ -5,6 +5,8 @@ import Async from '../../components/dashboard/Async.jsx'
 import { ErrorText } from '../../components/ui/Field.jsx'
 import useApi from '../../hooks/useApi.js'
 import { del, errorMessage, get, post } from '../../api/client.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { isCancelled, payForOrder } from '../../utils/razorpay.js'
 import { formatDateTime, humanize, relativeDays } from '../../utils/format.js'
 
 const TYPES = [{ id: 'all', label: 'All' }, ...['workshop', 'webinar', 'demo_day', 'networking', 'hackathon', 'bootcamp', 'pitch_event'].map((t) => ({ id: t, label: humanize(t) }))]
@@ -14,6 +16,7 @@ const hostOf = (e) => e.incubator?.name ?? e.organizer?.name
 // Shared by the startup and mentor dashboards (both can attend events)
 export default function Events({ subtitle = 'Workshops, webinars, demo days and networking from your incubator and the community.' }) {
   const toast = useToast()
+  const { user } = useAuth()
   const [tab, setTab] = useState('upcoming')
   const [type, setType] = useState('all')
   const events = useApi(() => get('/events', { limit: 50, type: type === 'all' ? undefined : type }).then((r) => r.data), [type])
@@ -36,16 +39,21 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
 
   const toggle = async () => {
     const isIn = selected.myRegistration?.status === 'registered'
+    if (!isIn && selected.price > 0 && user?.role !== 'startup') return setError('Paid events can be booked by startups only.')
     setBusy(true)
     setError('')
     try {
       if (isIn) await del(`/events/${selected._id}/register`)
-      else await post(`/events/${selected._id}/register`)
+      else if (selected.price > 0) {
+        const order = (await post('/payments/event-orders', { eventId: selected._id })).data
+        await payForOrder(order, { name: user?.name, email: user?.email })
+      } else await post(`/events/${selected._id}/register`)
       toast(isIn ? 'Registration cancelled' : `Registered for ${selected.title}`)
       setSelected(null)
       regs.reload()
     } catch (err) {
-      setError(errorMessage(err))
+      if (isCancelled(err)) setError('Payment cancelled. You have not been charged.')
+      else setError(errorMessage(err))
     } finally {
       setBusy(false)
     }
@@ -78,6 +86,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
                     <p className="text-sm text-ink-soft">{[humanize(e.type), humanize(e.mode), timeRange(e), hostOf(e)].filter(Boolean).join(' · ')}</p>
                   </div>
                   <div className="flex items-center gap-3">
+                    {e.price > 0 && !registeredIds.includes(e._id) && <Badge>Rs {e.price}</Badge>}
                     {registeredIds.includes(e._id) && <Badge tone="success">Registered</Badge>}
                     {e.status === 'cancelled' && <Badge tone="danger">Cancelled</Badge>}
                     <Button size="sm" variant="secondary" onClick={() => open(e._id)}>Details</Button>
@@ -96,7 +105,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
             {error && <ErrorText>{error}</ErrorText>}
             {isIn
               ? <Button variant="danger" disabled={busy} onClick={toggle}>Cancel registration</Button>
-              : <Button disabled={busy || full || selected.status !== 'published'} onClick={toggle}>{full ? 'Event full' : 'Register'}</Button>}
+              : <Button disabled={busy || full || selected.status !== 'published'} onClick={toggle}>{full ? 'Event full' : selected.price > 0 ? `Pay Rs ${selected.price} and register` : 'Register'}</Button>}
           </>
         )}
       >
@@ -106,6 +115,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
             <dl className="grid gap-2">
               <Detail label="When">{timeRange(selected)} · {relativeDays(selected.startsAt)}</Detail>
               <Detail label="Mode">{humanize(selected.mode)}</Detail>
+              <Detail label="Ticket">{selected.price > 0 ? `Rs ${selected.price}` : 'Free'}</Detail>
               {selected.venue && <Detail label="Venue">{selected.venue}</Detail>}
               {selected.capacity && <Detail label="Seats">{selected.seatsLeft} of {selected.capacity} left</Detail>}
               {selected.meetingLink && (

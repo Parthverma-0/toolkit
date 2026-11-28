@@ -21,8 +21,8 @@ const claimSeat = async (incubatorId, userId) => {
 
 const sendInviteEmail = (incubator, user, invitedBy) => sendEmail({
   to: user.email,
-  subject: `You've been added to ${incubator.name} on Toolkit`,
-  text: `${invitedBy.name} added you to ${incubator.name} on Toolkit.\n\n`
+  subject: `You've been added to ${incubator.name} on Startup Toolkit`,
+  text: `${invitedBy.name} added you to ${incubator.name} on Startup Toolkit.\n\n`
     + `Sign in with Google using this email (${user.email}) to get started: ${config.clientUrl}/login`,
 });
 

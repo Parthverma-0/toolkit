@@ -4,7 +4,7 @@ const TICKET_CATEGORIES = ['account', 'profile', 'tools', 'incubation', 'funding
 const TICKET_STATUSES = ['open', 'in_progress', 'resolved'];
 const VIDEO_AUDIENCES = ['all', 'startup', 'incubator', 'mentor', 'investor'];
 
-// A question sent to the Toolkit team from the support page or the help chat.
+// A question sent to the Startup Toolkit team from the support page or the help chat.
 // Works without a login (name and email are then required), so people locked out can still write.
 const supportTicketSchema = new mongoose.Schema(
   {

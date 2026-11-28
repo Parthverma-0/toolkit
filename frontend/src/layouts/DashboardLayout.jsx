@@ -51,7 +51,7 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
   const sidebar = (
     <nav className="flex h-full flex-col">
       <div className="flex h-[88px] items-center pl-[34px]">
-        <Wordmark size="md" />
+        <Wordmark size="nav" />
       </div>
       <ul className="flex-1 space-y-2 overflow-y-auto px-[17px] pt-1.5">
         {visibleNav(nav, crm).map(({ to, label, icon: Icon, end, heading }) => (heading ? (

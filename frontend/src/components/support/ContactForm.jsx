@@ -6,7 +6,7 @@ import { errorMessage, fieldErrors, post } from '../../api/client.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { TICKET_CATEGORIES } from '../../constants/support.js'
 
-// Sends a message to the Toolkit team. Name and email are prefilled for signed-in users.
+// Sends a message to the Startup Toolkit team. Name and email are prefilled for signed-in users.
 // `compact` is the narrow variant used inside the chat window.
 export default function ContactForm({ compact = false, source = 'support_page', initialMessage = '', onDone }) {
   const { user } = useAuth()

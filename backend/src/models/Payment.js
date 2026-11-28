@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const paymentSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    purpose: { type: String, enum: ['tool_report', 'video', 'series'], required: true },
+    purpose: { type: String, enum: ['tool_report', 'video', 'series', 'event'], required: true },
     amount: { type: Number, required: true, min: 1 },
     currency: { type: String, default: 'INR' },
     description: String,
@@ -14,6 +14,7 @@ const paymentSchema = new mongoose.Schema(
       toolType: String,
       video: { type: mongoose.Schema.Types.ObjectId, ref: 'Video' },
       series: { type: mongoose.Schema.Types.ObjectId, ref: 'VideoSeries' },
+      event: { type: mongoose.Schema.Types.ObjectId, ref: 'Event' },
     },
     razorpayOrderId: { type: String, required: true, unique: true },
     razorpayPaymentId: String,

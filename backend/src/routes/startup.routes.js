@@ -56,6 +56,7 @@ router.route('/me/metrics')
   .post(requireStartup, cohortValidators.startupMetric, validate, metric.recordMyMetric);
 
 // Progress reports to the incubator (monthly / quarterly metrics)
+router.get('/me/activity-report', requireStartup, progress.activityReport);
 router.get('/me/progress', requireStartup, progress.listMine);
 router.put('/me/progress', requireStartup, progress.save);
 

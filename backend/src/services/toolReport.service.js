@@ -13,7 +13,7 @@ const stageLabel = (s) => ({ mvp: 'MVP' }[s] || humanize(s));
 const inr = (n) => `INR ${Number(n || 0).toLocaleString('en-IN')}`;
 const monthName = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
 
-// "Retrieval" step: everything ToolKit knows about the startup, as plain labelled text.
+// "Retrieval" step: everything Startup Toolkit knows about the startup, as plain labelled text.
 // The data is small and structured, so it is queried directly instead of through embeddings.
 async function buildProfileContext(startup) {
   const [founders, metrics, achievements, pastReports] = await Promise.all([
@@ -50,7 +50,7 @@ async function buildProfileContext(startup) {
   }
 
   if (metrics.length) {
-    lines.push('', '## Monthly metrics logged on ToolKit (most recent first)');
+    lines.push('', '## Monthly metrics logged on Startup Toolkit (most recent first)');
     metrics.forEach((m) => {
       const custom = m.custom ? Object.entries(m.custom).map(([k, v]) => `${k} ${v}`).join(', ') : '';
       lines.push(`- ${monthName(m.period.month)} ${m.period.year}: revenue ${inr(m.revenue)}, expenses ${inr(m.expenses)}, customers ${m.customers}, employees ${m.employees}${custom ? `, ${custom}` : ''}`);
@@ -63,7 +63,7 @@ async function buildProfileContext(startup) {
   }
 
   if (pastReports.length) {
-    lines.push('', '## Earlier ToolKit reports for this startup (for consistency)');
+    lines.push('', '## Earlier Startup Toolkit reports for this startup (for consistency)');
     pastReports.forEach((r) => lines.push(`- ${humanize(r.toolType)} (${new Date(r.createdAt).toISOString().slice(0, 10)}): ${r.output?.subtitle || ''}`));
   }
 
@@ -75,7 +75,7 @@ const inputsText = (tool, input) => tool.fields
   .map((f) => `### ${f.label}\n${String(input[f.name]).trim()}`)
   .join('\n\n') || '(no additional inputs)';
 
-const systemPrompt = (tool) => `You are a senior startup analyst at ToolKit, a platform for startups and incubators in India. You write formal, complete business documents for founders.
+const systemPrompt = (tool) => `You are a senior startup analyst at Startup Toolkit, a platform for startups and incubators in India. You write formal, complete business documents for founders.
 
 Task: write a ${tool.name} report.
 ${tool.brief}
@@ -119,7 +119,7 @@ async function deckText(file) {
 async function generateReport({ tool, startup, input, file }) {
   const context = await buildProfileContext(startup);
   const sections = [
-    `# Startup profile (from ToolKit)\n${context}`,
+    `# Startup profile (from Startup Toolkit)\n${context}`,
     `# Founder's inputs for this report\n${inputsText(tool, input)}`,
   ];
   if (file) sections.push(`# Text of the attached pitch deck (${file.originalname}), page by page\n${await deckText(file)}`);

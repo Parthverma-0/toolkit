@@ -65,6 +65,7 @@ import InvestorSettings from './pages/investor/Settings.jsx'
 import AdminInvestors from './pages/admin/AdminInvestors.jsx'
 import AdminSupport from './pages/admin/AdminSupport.jsx'
 import AdminPayments from './pages/admin/AdminPayments.jsx'
+import AdminActivity from './pages/admin/AdminActivity.jsx'
 import Support from './pages/support/Support.jsx'
 import ChatWidget from './components/support/ChatWidget.jsx'
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
@@ -210,6 +211,7 @@ export default function App() {
 
       <Route path="/admin" element={<RequireAuth role="admin"><DashboardLayout nav={ADMIN_NAV} roleLabel="Admin" /></RequireAuth>}>
         <Route index element={<AdminInvestors />} />
+        <Route path="activity" element={<AdminActivity />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="support" element={<AdminSupport />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />

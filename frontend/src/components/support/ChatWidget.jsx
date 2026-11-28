@@ -13,7 +13,7 @@ const writeStore = (value) => {
   try { sessionStorage.setItem(STORE, JSON.stringify(value)) } catch { /* storage unavailable: chat still works */ }
 }
 
-const GREETING = 'Hi, I am the Toolkit help assistant. Ask me anything about using Toolkit, or pick a question below.'
+const GREETING = 'Hi, I am the Startup Toolkit help assistant. Ask me anything about using Startup Toolkit, or pick a question below.'
 
 // Floating help chat (bottom right of every page). Answers come from the help articles, so it is instant
 // and free; anything it cannot answer can be sent to the team from inside the chat.
@@ -98,7 +98,7 @@ export default function ChatWidget() {
           <header className="flex items-center gap-3 bg-brand px-4 py-3.5 text-white">
             <span className="grid size-9 place-items-center rounded-full bg-white/15"><LifeBuoy size={20} aria-hidden="true" /></span>
             <div className="min-w-0 flex-1">
-              <p className="font-display font-bold leading-tight">Toolkit Help</p>
+              <p className="font-display font-bold leading-tight">Startup Toolkit Help</p>
               <p className="text-xs text-white/80">Instant answers, or reach our team</p>
             </div>
             <button type="button" onClick={reset} className="rounded-md px-2 py-1 text-xs text-white/85 hover:bg-white/15">New chat</button>

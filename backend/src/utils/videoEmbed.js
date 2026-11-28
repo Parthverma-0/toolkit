@@ -1,5 +1,5 @@
 // YouTube / Vimeo link -> player-only address (what an <iframe> needs); null for other sites.
-// Viewers other than the mentor get this instead of the original link, so Toolkit never hands
+// Viewers other than the mentor get this instead of the original link, so Startup Toolkit never hands
 // out the (possibly unlisted) video's watch page.
 const embedUrl = (url) => {
   try {

@@ -11,7 +11,7 @@ import { errorMessage } from '../../api/client.js'
 const COPY = {
   login: {
     title: 'Welcome back',
-    subtitle: 'Choose how you sign in to Toolkit.',
+    subtitle: 'Choose how you sign in to Startup Toolkit.',
     cta: 'Sign in with Google',
     switchText: "Don't have an account?",
     switchLink: 'Create one',
@@ -73,7 +73,7 @@ export default function AuthCard({ mode }) {
         <p className="mb-6 text-center lg:hidden"><Wordmark size="md" /></p>
         <span aria-hidden="true" className="mb-4 block h-1 w-12 rounded-full bg-brand" />
         <h1 className="font-display text-3xl leading-tight font-extrabold tracking-tight text-ink">{adminMode ? 'Admin sign in' : copy.title}</h1>
-        <p className="mt-1.5 text-sm text-ink-soft">{adminMode ? 'For Toolkit platform administrators.' : copy.subtitle}</p>
+        <p className="mt-1.5 text-sm text-ink-soft">{adminMode ? 'For Startup Toolkit platform administrators.' : copy.subtitle}</p>
       </div>
 
       {!adminMode && (
@@ -113,7 +113,7 @@ export default function AuthCard({ mode }) {
 
       {mode === 'signup' && (
         <p className="mt-4 text-center text-[11px] leading-relaxed text-ink-soft">
-          By continuing you agree to Toolkit&apos;s Terms of Service and Privacy Policy.
+          By continuing you agree to Startup Toolkit&apos;s Terms of Service and Privacy Policy.
         </p>
       )}
 

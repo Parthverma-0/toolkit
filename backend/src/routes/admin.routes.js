@@ -30,6 +30,7 @@ router.route('/grants/:id')
 
 router.use('/investor-network', require('./adminInvestor.routes'));
 router.use('/payments', require('./adminPayments.routes'));
+router.use('/activity', require('./adminActivity.routes'));
 
 router.patch('/investors/:id', v.setInvestorActive, validate, admin.setInvestorActive);
 

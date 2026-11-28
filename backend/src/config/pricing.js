@@ -7,5 +7,9 @@ module.exports = {
   SERIES_MAX_PRICE: 5000,
   SERIES_MAX_VIDEOS: 10,
   SERIES_MIN_VIDEOS: 2,
+  // Paid events: the platform keeps 10% of every ticket
+  EVENT_FEE_PERCENT: Number(process.env.EVENT_FEE_PERCENT) || 10,
+  EVENT_MIN_PRICE: 50,
+  EVENT_MAX_PRICE: 50000,
   PLATFORM_FEE_PERCENT: Number(process.env.PLATFORM_FEE_PERCENT) || 20,
 };

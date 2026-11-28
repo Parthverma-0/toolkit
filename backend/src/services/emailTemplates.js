@@ -1,7 +1,7 @@
 // Transactional email templates. Each returns { subject, text, html }.
 // Table layout + inline styles so the mail renders the same in Gmail, Outlook and Apple Mail.
 
-const BRAND = 'ToolKit';
+const BRAND = 'Startup Toolkit';
 const BRAND_COLOR = '#2563eb';
 const INK = '#0b1220';
 const INK_SOFT = '#3d4555';

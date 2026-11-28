@@ -28,7 +28,7 @@ const openCheckout = async (order, { name, email } = {}) => {
       order_id: order.orderId,
       amount: order.amount,
       currency: order.currency,
-      name: 'ToolKit',
+      name: 'Startup Toolkit',
       description: order.description,
       prefill: { name, email },
       theme: { color: '#2563eb' },

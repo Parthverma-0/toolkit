@@ -173,7 +173,7 @@ function VideosView({ list, reload }) {
             {draft._id && draft.videoUrl && <VideoPlayer video={draft} />}
             <Field label="Title" htmlFor="vt" required><TextInput id="vt" maxLength={200} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
             <Field label="Price (Rs)" htmlFor="vp" required
-              hint="Startups pay this to watch. Minimum Rs 499, maximum Rs 5,000. ToolKit keeps 20% and you receive 80%.">
+              hint="Startups pay this to watch. Minimum Rs 499, maximum Rs 5,000. Startup Toolkit keeps 20% and you receive 80%.">
               <TextInput id="vp" type="number" min={499} max={5000} step={1} value={draft.price} placeholder="499"
                 onChange={(e) => setDraft({ ...draft, price: e.target.value === '' ? '' : Number(e.target.value) })} />
             </Field>

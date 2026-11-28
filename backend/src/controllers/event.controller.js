@@ -6,7 +6,7 @@ const { getPagination, paginationMeta } = require('../utils/pagination');
 const { toPublicUrl, removeFile } = require('../services/storage.service');
 const events = require('../services/event.service');
 
-const FIELDS = ['title', 'description', 'type', 'mode', 'venue', 'meetingLink', 'startsAt', 'endsAt', 'capacity', 'visibility', 'cohort'];
+const FIELDS = ['title', 'description', 'type', 'mode', 'venue', 'meetingLink', 'startsAt', 'endsAt', 'capacity', 'visibility', 'cohort', 'price'];
 const STATUS_TRANSITIONS = {
   draft: ['published', 'cancelled'],
   published: ['completed', 'cancelled'],
@@ -16,6 +16,7 @@ const STATUS_TRANSITIONS = {
 
 // Incubator-only / cohort-only events must belong to the organizer's incubator
 const assertAudience = async (data, user) => {
+  if (data.price > 0 && user.role !== 'mentor') throw ApiError.badRequest('Only mentors can sell paid events for now');
   const restricted = ['incubator_only', 'cohort_only'].includes(data.visibility);
   if ((restricted || data.cohort) && user.role !== 'incubator') {
     throw ApiError.badRequest('Only incubators can create incubator-only or cohort-only events');
@@ -116,6 +117,9 @@ const updateEvent = asyncHandler(async (req, res) => {
 
   const data = pick(req.body, FIELDS);
   await assertAudience({ visibility: event.visibility, cohort: event.cohort, ...data }, req.user);
+  if ('price' in data && Number(data.price || 0) !== (event.price || 0) && (await events.registeredCount(event._id)) > 0) {
+    throw ApiError.badRequest('The price cannot change once people have registered');
+  }
   if (data.capacity && data.capacity < (await events.registeredCount(event._id))) {
     throw ApiError.badRequest('Capacity cannot be lower than the number of people already registered');
   }
@@ -161,6 +165,9 @@ const register = asyncHandler(async (req, res) => {
 const cancelRegistration = asyncHandler(async (req, res) => {
   const registration = await EventRegistration.findOne({ event: req.params.id, user: req.user._id, status: 'registered' });
   if (!registration) throw ApiError.notFound('You are not registered for this event');
+  if (await Event.exists({ _id: req.params.id, price: { $gt: 0 } })) {
+    throw ApiError.badRequest('Tickets for paid events cannot be cancelled here. Contact support for a refund.');
+  }
   registration.status = 'cancelled';
   await registration.save();
   res.json({ success: true, message: 'Registration cancelled' });

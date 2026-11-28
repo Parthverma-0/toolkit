@@ -34,10 +34,12 @@ const findManagedEvent = async (id, user) => {
 
 const registeredCount = (eventId) => EventRegistration.countDocuments({ event: eventId, status: { $in: ['registered', 'attended'] } });
 
-const register = async (event, user) => {
+// opts.paid: the ticket was paid for (see payment.service), so the price check is skipped
+const register = async (event, user, opts = {}) => {
   if (event.status !== 'published') throw ApiError.badRequest('Registration is only open for published events');
   if (event.endsAt < new Date()) throw ApiError.badRequest('This event has already ended');
   if (canManage(event, user)) throw ApiError.badRequest("Organizers don't need to register for their own event");
+  if (event.price > 0 && !opts.paid) throw new ApiError(402, `This is a paid event (Rs ${event.price}). Pay to register.`).withCode('PAYMENT_REQUIRED');
 
   const existing = await EventRegistration.findOne({ event: event._id, user: user._id });
   if (existing?.status === 'registered') throw ApiError.conflict('You are already registered');

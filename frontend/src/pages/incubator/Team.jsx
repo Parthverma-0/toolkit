@@ -89,7 +89,7 @@ function TeamView({ members, seats, reload }) {
           <p className="font-display text-3xl font-bold text-ink">{seats.used}<span className="text-lg text-ink-soft"> / {seats.limit}</span></p>
           <p className="mt-0.5 mb-4 text-sm text-ink-soft">{seats.available} seats free</p>
           <Progress value={seats.used} total={seats.limit} />
-          <p className="mt-4 text-xs text-ink-soft">Need more seats? Each additional unit adds 5 seats. Contact the ToolKit team to add a unit.</p>
+          <p className="mt-4 text-xs text-ink-soft">Need more seats? Each additional unit adds 5 seats. Contact the Startup Toolkit team to add a unit.</p>
         </Card>
       </div>
 
@@ -104,7 +104,7 @@ function TeamView({ members, seats, reload }) {
         {inviting && (
           <div className="grid gap-5">
             <Field label="Name" htmlFor="tn" required><TextInput id="tn" value={inviting.name} onChange={(e) => setInviting({ ...inviting, name: e.target.value })} /></Field>
-            <Field label="Email" htmlFor="te" required hint="Must be a Google account. One email can only hold one role on ToolKit.">
+            <Field label="Email" htmlFor="te" required hint="Must be a Google account. One email can only hold one role on Startup Toolkit.">
               <TextInput id="te" type="email" value={inviting.email} onChange={(e) => setInviting({ ...inviting, email: e.target.value })} />
             </Field>
           </div>

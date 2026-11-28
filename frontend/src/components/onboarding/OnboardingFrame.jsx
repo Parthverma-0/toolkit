@@ -25,7 +25,7 @@ export default function OnboardingFrame({ title, intro, role = 'startup', roleLa
     <div className="min-h-screen bg-page">
       <aside className="fixed inset-y-0 left-0 hidden w-[248px] flex-col border-r border-line bg-sidebar lg:flex">
         <div className="flex h-[88px] items-center pl-[34px]">
-          <Wordmark size="md" />
+          <Wordmark size="nav" />
         </div>
         <p className="px-[38px] pt-1.5 pb-2 text-sm text-ink-soft">Profile setup</p>
         <ol className="flex-1 space-y-2 px-[17px]">

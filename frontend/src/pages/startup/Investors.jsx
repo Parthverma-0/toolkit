@@ -31,7 +31,7 @@ export default function Investors() {
   const go = (id) => setParams(id === 'registered' ? {} : { tab: id })
   return (
     <div>
-      <PageHeader title="Investors" subtitle="Connect with investors on Toolkit, manage their requests, and track every conversation." />
+      <PageHeader title="Investors" subtitle="Connect with investors on Startup Toolkit, manage their requests, and track every conversation." />
       <Tabs
         tabs={[
           { id: 'registered', label: 'Registered investors' },

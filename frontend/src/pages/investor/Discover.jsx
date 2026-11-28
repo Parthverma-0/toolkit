@@ -77,7 +77,7 @@ export default function Discover() {
 
   return (
     <div>
-      <PageHeader title="Discover startups" subtitle="Browse startups on Toolkit, filter by what matters to you, and connect with founders." />
+      <PageHeader title="Discover startups" subtitle="Browse startups on Startup Toolkit, filter by what matters to you, and connect with founders." />
       <Tabs
         tabs={[{ id: 'all', label: 'All startups' }, { id: 'recommended', label: 'Recommended for you' }]}
         value={tab} onChange={(t) => { setPage(1); setParams(t === 'all' ? {} : { tab: t }) }}

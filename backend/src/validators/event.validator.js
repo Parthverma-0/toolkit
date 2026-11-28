@@ -1,4 +1,5 @@
 const { body, param, query } = require('express-validator');
+const pricing = require('../config/pricing');
 
 const EVENT_TYPES = ['workshop', 'webinar', 'demo_day', 'hackathon', 'networking', 'bootcamp', 'pitch_event', 'other'];
 const EVENT_STATUSES = ['draft', 'published', 'completed', 'cancelled'];
@@ -17,6 +18,7 @@ const eventFields = (isCreate) => {
     body('venue').optional().isString().trim().isLength({ max: 300 }),
     body('meetingLink').optional({ values: 'falsy' }).isURL().withMessage('meetingLink must be a valid URL'),
     body('capacity').optional({ values: 'null' }).isInt({ min: 1, max: 100000 }).toInt(),
+    body('price').optional({ values: 'falsy' }).isInt({ min: pricing.EVENT_MIN_PRICE, max: pricing.EVENT_MAX_PRICE }).withMessage(`price must be between Rs ${pricing.EVENT_MIN_PRICE} and Rs ${pricing.EVENT_MAX_PRICE}, or empty for a free event`).toInt(),
     body('visibility').optional().isIn(['public', 'incubator_only', 'cohort_only']),
     body('cohort').optional({ values: 'null' }).isMongoId().withMessage('Invalid cohort id'),
   ];

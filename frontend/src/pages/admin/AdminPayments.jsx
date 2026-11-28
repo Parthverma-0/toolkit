@@ -9,7 +9,7 @@ import { formatDate, formatINR } from '../../utils/format.js'
 
 const money = (n) => formatINR(Math.round((n || 0) * 100) / 100)
 
-// What came in (tool reports, video sales), what ToolKit kept, and what is owed to mentors.
+// What came in (tool reports, video sales), what Startup Toolkit kept, and what is owed to mentors.
 // Mentors are paid by bank / UPI outside the app; recording the transfer here clears their balance.
 export default function AdminPayments() {
   const state = useApi(() => get('/admin/payments/overview').then((r) => r.data))

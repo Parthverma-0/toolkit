@@ -20,6 +20,7 @@ const eventSchema = new mongoose.Schema(
     startsAt: { type: Date, required: true },
     endsAt: { type: Date, required: true },
     capacity: { type: Number, min: 1 },
+    price: { type: Number, min: 0, default: 0 }, // ticket price in whole rupees, 0 = free (platform keeps 10% of paid tickets)
     visibility: { type: String, enum: ['public', 'incubator_only', 'cohort_only'], default: 'public' },
     status: { type: String, enum: ['draft', 'published', 'completed', 'cancelled'], default: 'draft' },
 

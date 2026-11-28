@@ -54,7 +54,7 @@ const when = (date) => new Intl.DateTimeFormat('en-IN', {
 const notify = async (to, subject, lines) => {
   if (!to) return;
   try {
-    await sendEmail({ to, subject, text: [...lines, '', `Open Toolkit: ${config.clientUrl}/login`].join('\n') });
+    await sendEmail({ to, subject, text: [...lines, '', `Open Startup Toolkit: ${config.clientUrl}/login`].join('\n') });
   } catch (err) {
     console.error(`Mentoring email to ${to} failed: ${err.message}`);
   }

@@ -1,8 +1,9 @@
-// Orders, confirmation and fulfilment for everything sold on ToolKit:
+// Orders, confirmation and fulfilment for everything sold on Startup Toolkit:
 // AI tool reports (Rs 200 each) and mentor videos / series (platform keeps 20%).
 const {
-  Payment, Purchase, Video, VideoSeries, Startup,
+  Payment, Purchase, Video, VideoSeries, Startup, Event, EventRegistration, User,
 } = require('../models');
+const events = require('./event.service');
 const mongoose = require('mongoose');
 const config = require('../config');
 const razorpay = require('./razorpay.service');
@@ -12,9 +13,9 @@ const ApiError = require('../utils/ApiError');
 const round2 = (n) => Math.round(n * 100) / 100;
 
 // Platform fee on whole rupees; the mentor gets the remainder so the two always add up
-const splitAmount = (amount) => {
-  const platformFee = round2((amount * pricing.PLATFORM_FEE_PERCENT) / 100);
-  return { feePercent: pricing.PLATFORM_FEE_PERCENT, platformFee, mentorEarning: round2(amount - platformFee) };
+const splitAmount = (amount, percent = pricing.PLATFORM_FEE_PERCENT) => {
+  const platformFee = round2((amount * percent) / 100);
+  return { feePercent: percent, platformFee, mentorEarning: round2(amount - platformFee) };
 };
 
 async function startPayment({ user, purpose, amount, description, meta }) {
@@ -115,12 +116,66 @@ async function startSeriesPayment({ user, seriesId }) {
   });
 }
 
+// ---- paid events ---------------------------------------------------------------------------
+
+async function startEventPayment({ user, eventId }) {
+  const event = await Event.findOne({ _id: eventId, status: 'published', ...(await events.visibilityFilter(user)) });
+  if (!event) throw ApiError.notFound('Event not found');
+  if (!event.price) throw ApiError.badRequest('This event is free. Register directly.');
+  if (event.endsAt < new Date()) throw ApiError.badRequest('This event has already ended');
+  if (await EventRegistration.exists({ event: event._id, user: user._id, status: { $in: ['registered', 'attended'] } })) {
+    throw ApiError.conflict('You are already registered');
+  }
+  if (event.capacity && (await events.registeredCount(event._id)) >= event.capacity) throw ApiError.conflict('This event is full');
+  return startPayment({
+    user, purpose: 'event', amount: event.price, description: `${event.title} (ticket)`, meta: { event: event._id },
+  });
+}
+
 // ---- confirmation ---------------------------------------------------------------------------
+
+// Paid ticket -> registration + Purchase (organiser earns 90%, platform keeps 10%). Idempotent like fulfil().
+async function fulfilEvent(payment) {
+  const already = await Purchase.findOne({ payment: payment._id });
+  if (already) return already;
+  const event = await Event.findById(payment.meta.event);
+  const user = await User.findById(payment.user);
+  if (!event || !user) {
+    console.error('[payment] paid event or buyer no longer exists, refund needed', payment._id);
+    return null;
+  }
+  try {
+    await events.register(event, user, { paid: true });
+  } catch (err) {
+    if (err.message !== 'You are already registered') {
+      console.error('[payment] paid ticket could not be registered, refund needed', payment._id, err.message);
+      return null;
+    }
+  }
+  const startup = await Startup.findOne({ owner: payment.user }).select('_id').lean();
+  try {
+    return await Purchase.create({
+      buyer: payment.user,
+      startup: startup?._id,
+      kind: 'event',
+      event: event._id,
+      mentor: event.organizer,
+      title: event.title,
+      amount: payment.amount,
+      payment: payment._id,
+      ...splitAmount(payment.amount, pricing.EVENT_FEE_PERCENT),
+    });
+  } catch (err) {
+    if (err.code === 11000) return Purchase.findOne({ payment: payment._id });
+    throw err;
+  }
+}
 
 // Paid -> create the Purchase. Idempotent: the unique index on Purchase.payment absorbs repeats
 // (the checkout callback and the webhook both land here, in either order).
 async function fulfil(payment) {
   if (payment.purpose === 'tool_report') return null;
+  if (payment.purpose === 'event') return fulfilEvent(payment);
   const isSeries = payment.purpose === 'series';
   const item = isSeries ? await VideoSeries.findById(payment.meta.series) : await Video.findById(payment.meta.video);
   if (!item) {
@@ -183,6 +238,6 @@ async function handleWebhook(event) {
 
 module.exports = {
   splitAmount, startToolPayment, claimToolPayment, releaseToolPayment,
-  startVideoPayment, startSeriesPayment, hasVideoAccess, accessibleVideoIds,
+  startVideoPayment, startSeriesPayment, startEventPayment, hasVideoAccess, accessibleVideoIds,
   confirmCheckout, handleWebhook,
 };

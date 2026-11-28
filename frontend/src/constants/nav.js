@@ -45,6 +45,7 @@ export const INVESTOR_NAV = [
 
 export const ADMIN_NAV = [
   { to: '/admin', label: 'Investors', icon: ShieldCheck, end: true },
+  { to: '/admin/activity', label: 'Activity', icon: Activity },
   { to: '/admin/payments', label: 'Payments', icon: Wallet },
   { to: '/admin/support', label: 'Support', icon: LifeBuoy },
 ]

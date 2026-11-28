@@ -4,6 +4,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const portfolio = require('../services/portfolio.service');
 const { progressInput } = require('./crmModules.controller');
+const { buildActivityReport } = require('../services/activityReport.service');
 
 const ok = (res, data, extra = {}) => res.json({ success: true, data, ...extra });
 
@@ -48,4 +49,9 @@ const save = asyncHandler(async (req, res) => {
   res.status(req.body.submit ? 201 : 200).json({ success: true, data: doc });
 });
 
-module.exports = { listMine, save };
+// GET /startups/me/activity-report - what the startup did on the platform (no incubator needed)
+const activityReport = asyncHandler(async (req, res) => {
+  ok(res, await buildActivityReport(req.startup, req.user));
+});
+
+module.exports = { listMine, save, activityReport };
