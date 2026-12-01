@@ -7,6 +7,7 @@ const ApiError = require('../utils/ApiError');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { TOOL_TYPES } = require('../utils/constants');
 const activity = require('../services/adminActivity.service');
+const exportCsv = require('../services/adminExport.service');
 
 const page = (req) => getPagination(req.query, { defaultLimit: 20, maxLimit: 100 });
 
@@ -24,6 +25,27 @@ router.get(
     const pg = page(req);
     const { total, items } = await activity.listUsers({ role: req.query.role, q: req.query.q, sort: req.query.sort, skip: pg.skip, limit: pg.limit });
     res.json({ success: true, data: items, pagination: paginationMeta(pg, total) });
+  }),
+);
+
+// CSV downloads of what the pages list: /export/users, /export/tools, /export/payments (same filters as the lists)
+router.get(
+  '/export/:kind',
+  param('kind').isIn(['users', 'tools', 'payments']),
+  query('role').optional().isIn(['startup', 'mentor', 'investor', 'incubator', 'admin']),
+  query('type').optional().isIn(TOOL_TYPES),
+  query('purpose').optional().isIn(['tool_report', 'video', 'series', 'event']),
+  query('status').optional().isIn(['created', 'paid', 'failed', 'refunded']),
+  query('q').optional().isString().trim().isLength({ max: 100 }),
+  validate,
+  asyncHandler(async (req, res) => {
+    const make = { users: exportCsv.usersCsv, tools: exportCsv.toolsCsv, payments: exportCsv.paymentsCsv }[req.params.kind];
+    const csv = await make(req.query);
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${req.params.kind}-${new Date().toISOString().slice(0, 10)}.csv"`,
+      'Cache-Control': 'no-store',
+    }).send(csv);
   }),
 );
 

@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { Badge, Card, Empty, Stat } from '../../components/dashboard/Card.jsx'
 import { Button, Detail, Drawer, PageHeader, SearchInput, StatusPill, Tabs, useToast } from '../../components/dashboard/ui.jsx'
 import Async from '../../components/dashboard/Async.jsx'
+import LinkedInLink from '../../components/dashboard/LinkedInLink.jsx'
 import HBarList from '../../components/dashboard/HBarList.jsx'
 import DocumentsManager, { documentHref } from '../../components/investor/DocumentsManager.jsx'
 import { Field, Select, Textarea, TextInput } from '../../components/ui/Field.jsx'
@@ -223,9 +224,9 @@ function DrawerBody({ inv, reload }) {
           <Textarea id="vnote" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={busy || inv.verification.status === 'verified'} onClick={() => verify('verified')}>Verify</Button>
-          <Button size="sm" variant="secondary" disabled={busy || needsNote} onClick={() => verify('info_required')}>Request information</Button>
-          <Button size="sm" variant="danger" disabled={busy || needsNote} onClick={() => verify('rejected')}>Reject</Button>
+          {inv.verification.status !== 'verified' && <Button size="sm" disabled={busy} onClick={() => verify('verified')}>{busy ? 'Saving...' : 'Verify'}</Button>}
+          {inv.verification.status === 'pending' && <Button size="sm" variant="secondary" disabled={busy || needsNote} onClick={() => verify('info_required')}>Request information</Button>}
+          {inv.verification.status !== 'rejected' && <Button size="sm" variant="danger" disabled={busy || needsNote} onClick={() => verify('rejected')}>{inv.verification.status === 'verified' ? 'Revoke approval' : 'Reject'}</Button>}
           <Button size="sm" variant="ghost" disabled={busy} onClick={feature}>{inv.isFeatured ? 'Unfeature' : 'Feature'}</Button>
           <Button size="sm" variant="danger" disabled={busy} onClick={setAccount}>{suspended ? 'Reactivate account' : 'Suspend account'}</Button>
         </div>
@@ -238,12 +239,12 @@ function DrawerBody({ inv, reload }) {
           <Detail label="Contact email">{inv.contactEmail}</Detail>
           <Detail label="Mobile">{inv.phone}</Detail>
           <Detail label="Location">{[inv.location, inv.country].filter(Boolean).join(', ')}</Detail>
-          <Detail label="LinkedIn">{inv.linkedin && <a href={inv.linkedin} target="_blank" rel="noreferrer" className="text-brand hover:underline">{inv.linkedin}</a>}</Detail>
+          <Detail label="LinkedIn"><LinkedInLink href={inv.linkedin} /></Detail>
           <Detail label="Category">{labelOf(INVESTOR_CATEGORIES, inv.category)}</Detail>
           <Detail label="Investor type">{labelOf(INVESTOR_TYPES, inv.investorType)}</Detail>
           <Detail label="Organisation">{inv.organisationName}</Detail>
           <Detail label="Website">{inv.organisationWebsite && <a href={inv.organisationWebsite} target="_blank" rel="noreferrer" className="text-brand hover:underline">{inv.organisationWebsite}</a>}</Detail>
-          <Detail label="Org. LinkedIn">{inv.organisationLinkedin && <a href={inv.organisationLinkedin} target="_blank" rel="noreferrer" className="text-brand hover:underline">{inv.organisationLinkedin}</a>}</Detail>
+          <Detail label="Org. LinkedIn"><LinkedInLink href={inv.organisationLinkedin} label="Company page" /></Detail>
           <Detail label="Established">{inv.yearEstablished}</Detail>
           <Detail label="Head office">{inv.headOffice}</Detail>
           <Detail label="Sectors">{names(INVESTOR_SECTORS, inv.sectors)}</Detail>

@@ -1,6 +1,8 @@
 const {
-  User, InvestorProfile, InvestorShortlist, NetworkConnection, ConnectionMessage, ProfileReport,
+  User, InvestorProfile, InvestorShortlist, NetworkConnection, ConnectionMessage, ProfileReport, AdminAction,
 } = require('../models');
+const config = require('../config');
+const { sendEmail } = require('../services/messaging.service');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPagination, paginationMeta } = require('../utils/pagination');
@@ -155,10 +157,19 @@ const getInvestor = asyncHandler(async (req, res) => {
 const setVerification = asyncHandler(async (req, res) => {
   const { profile, user } = await loadProfile(req.params.id);
   const { status, note } = req.body;
-  profile.verification = {
-    status, note: note || undefined, reviewedBy: req.user._id, reviewedAt: new Date(),
-  };
-  await profile.save();
+  const before = profile.verification?.status;
+
+  // Repeating the same decision changes nothing and notifies nobody
+  if (before === status && (status === 'verified' || (note || '') === (profile.verification?.note || ''))) {
+    return res.json({ success: true, data: summary(profile, user), unchanged: true });
+  }
+  // Compare-and-set on the previous status so two admins clicking at once produce a single decision and one message
+  const updated = await InvestorProfile.findOneAndUpdate(
+    { _id: profile._id, 'verification.status': before },
+    { verification: { status, note: note || undefined, reviewedBy: req.user._id, reviewedAt: new Date() } },
+    { new: true },
+  );
+  if (!updated) return res.json({ success: true, data: summary(profile, user), unchanged: true });
 
   const messages = {
     verified: ['Your investor profile is verified', 'You can now connect with founders.'],
@@ -166,11 +177,16 @@ const setVerification = asyncHandler(async (req, res) => {
     info_required: ['More information is needed to verify your profile', note],
   };
   if (messages[status]) {
-    await notify(user._id, {
-      type: 'verification', title: messages[status][0], body: messages[status][1], link: '/investor/settings?tab=verification',
-    });
+    const [title, text] = messages[status];
+    await notify(user._id, { type: 'verification', title, body: text, link: '/investor/settings?tab=verification' });
+    sendEmail({ to: user.email, subject: title, text: `Hi ${user.name},\n\n${text}\n\n${config.clientUrl}/login` })
+      .catch((err) => console.error(`[admin] investor decision email to ${user.email} failed: ${err.message}`));
   }
-  res.json({ success: true, data: summary(profile, user) });
+  const action = { verified: 'verify_investor', rejected: 'reject_investor', info_required: 'investor_info_requested' }[status];
+  if (action) {
+    AdminAction.create({ admin: req.user._id, action, target: user._id, targetName: user.name, targetEmail: user.email, targetRole: 'investor', reason: note }).catch(() => {});
+  }
+  res.json({ success: true, data: summary(updated, user) });
 });
 
 // PATCH /api/admin/investor-network/investors/:id/feature  { isFeatured }

@@ -98,7 +98,8 @@ function ProfileView({ startup, reload }) {
     const e = {}
     if (!f.fullName.trim()) e.fullName = 'Enter a name'
     if (!f.isPrimary && !EMAIL_REGEX.test(f.email)) e.email = 'Enter a valid email'
-    if (f.phone?.trim() && !normalizePhone(f.phone)) e.phone = 'Enter a valid mobile number'
+    if (f.isPrimary && !f.phone?.trim()) e.phone = 'Enter your mobile number'
+    else if (f.phone?.trim() && !normalizePhone(f.phone)) e.phone = 'Enter a valid mobile number'
     const others = founders.filter((x) => x._id !== f._id).reduce((s, x) => s + (Number(x.equityPercent) || 0), 0)
     if (others + (Number(f.equityPercent) || 0) > 100) e.equityPercent = `Total equity would exceed 100% (others hold ${others}%)`
     setErrors(e)
@@ -297,7 +298,7 @@ function ProfileView({ startup, reload }) {
               <TextInput id="femail" type="email" value={f.email} readOnly={f.isPrimary} className={f.isPrimary ? 'bg-sidebar' : ''}
                 error={errors.email} onChange={(e) => setFounderDraft({ ...f, email: e.target.value })} />
             </Field>
-            <Field label="Mobile number" htmlFor="fphone" optional error={errors.phone}>
+            <Field label="Mobile number" htmlFor="fphone" required={f.isPrimary} optional={!f.isPrimary} error={errors.phone}>
               <TextInput id="fphone" type="tel" value={f.phone}
                 error={errors.phone} onChange={(e) => setFounderDraft({ ...f, phone: e.target.value })} />
             </Field>

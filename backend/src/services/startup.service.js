@@ -20,9 +20,9 @@ const assertEquityWithinLimit = async (startupId, equityPercent, excludeFounderI
   if (total > 100) throw ApiError.badRequest(`Total founder equity would be ${total}%, max is 100%`);
 };
 
-// The only fields a startup must fill before using tools and other actions
+// The only things a startup must provide before using tools and other actions: these fields plus the owner's mobile number
 const REQUIRED_PROFILE_FIELDS = ['name', 'startupEmail', 'sector', 'stage'];
-const hasRequiredFields = (startup) => Boolean(startup) && REQUIRED_PROFILE_FIELDS.every((f) => startup[f]);
+const hasRequiredFields = (startup, user) => Boolean(startup) && Boolean(user?.phone) && REQUIRED_PROFILE_FIELDS.every((f) => startup[f]);
 
 const getOnboardingStatus = async (user, startup) => {
   const hasPrimaryFounder = startup ? Boolean(await Founder.exists({ startup: startup._id, isPrimary: true })) : false;
@@ -33,10 +33,10 @@ const getOnboardingStatus = async (user, startup) => {
   };
 };
 
-// Complete = name, email, sector and stage are set. Call after any change that could affect it.
+// Complete = name, email, sector, stage and the owner's mobile number are set. Call after any change that could affect it.
 const refreshProfileCompletion = async (startup, user) => {
   const status = await getOnboardingStatus(user, startup);
-  const complete = hasRequiredFields(startup);
+  const complete = hasRequiredFields(startup, user);
 
   if (complete !== startup.isProfileComplete) {
     startup.isProfileComplete = complete;

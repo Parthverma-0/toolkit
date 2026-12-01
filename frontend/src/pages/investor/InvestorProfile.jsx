@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, Pencil } from 'lucide-react'
+import { Pencil } from 'lucide-react'
+import LinkedInLink from '../../components/dashboard/LinkedInLink.jsx'
 import { Badge, Card } from '../../components/dashboard/Card.jsx'
 import { Button, Detail, Drawer, PageHeader, StatusPill, useToast } from '../../components/dashboard/ui.jsx'
 import CompletePrompt from '../../components/investor/CompletePrompt.jsx'
@@ -110,7 +111,7 @@ function ProfileView() {
             <Detail label="Location">{[p.location, p.country].filter(Boolean).join(', ')}</Detail>
             <Detail label="Email (private)">{p.contactEmail}</Detail>
             <Detail label="Mobile (private)">{p.phone}</Detail>
-            <Detail label="LinkedIn">{p.linkedin && <a href={p.linkedin} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">{p.linkedin} <ExternalLink size={13} /></a>}</Detail>
+            <Detail label="LinkedIn"><LinkedInLink href={p.linkedin} /></Detail>
           </dl>
           <p className="mt-4 text-sm text-ink-soft">Your email and mobile number are only shared with founders after you accept a connection. Change who sees your profile in <Link to="/investor/settings" className="font-semibold text-brand hover:underline">Settings</Link>.</p>
         </Card>
@@ -123,7 +124,7 @@ function ProfileView() {
             <Detail label="Head office">{p.headOffice}</Detail>
             <Detail label="Established">{p.yearEstablished}</Detail>
             <Detail label="Website">{p.organisationWebsite && <a href={p.organisationWebsite} target="_blank" rel="noreferrer" className="text-brand hover:underline">{p.organisationWebsite}</a>}</Detail>
-            <Detail label="Organisation LinkedIn">{p.organisationLinkedin && <a href={p.organisationLinkedin} target="_blank" rel="noreferrer" className="text-brand hover:underline">{p.organisationLinkedin}</a>}</Detail>
+            <Detail label="Organisation LinkedIn"><LinkedInLink href={p.organisationLinkedin} label="Company page" /></Detail>
           </dl>
         </Card>
 

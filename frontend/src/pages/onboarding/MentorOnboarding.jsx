@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import OnboardingFrame, { ReviewBlock, StepHeading, StepNav, SuccessPanel } from '../../components/onboarding/OnboardingFrame.jsx'
 import MultiToggle from '../../components/dashboard/MultiToggle.jsx'
 import { Detail } from '../../components/dashboard/ui.jsx'
@@ -6,7 +6,8 @@ import { ErrorText, Field, Textarea, TextInput } from '../../components/ui/Field
 import { SECTORS } from '../../constants/startup.js'
 import { VIDEO_CATEGORIES, WEEKDAYS } from '../../constants/enums.js'
 import { useAuth } from '../../context/AuthContext.jsx'
-import { errorMessage, fieldErrors, put } from '../../api/client.js'
+import Avatar from '../../components/dashboard/Avatar.jsx'
+import { errorMessage, fieldErrors, put, toFormData } from '../../api/client.js'
 import { humanize } from '../../utils/format.js'
 import AvailabilityEditor from '../../components/dashboard/AvailabilityEditor.jsx'
 
@@ -16,11 +17,12 @@ const STEPS = [
   { title: 'Review', description: 'Check everything and submit' },
 ]
 const EXPERTISE = VIDEO_CATEGORIES.filter((c) => c !== 'other').map((c) => ({ id: c, label: humanize(c) }))
-const EMPTY = { name: '', designation: '', organization: '', yearsOfExperience: '', bio: '', linkedin: '', website: '', expertise: [], sectors: [], availability: [] }
+const EMPTY = { photo: null, name: '', designation: '', organization: '', yearsOfExperience: '', bio: '', linkedin: '', website: '', expertise: [], sectors: [], availability: [] }
 
 function validate(step, f) {
   const e = {}
   if (step === 0) {
+    if (!f.photo) e.photo = 'Add a profile photo. Founders choose mentors by it.'
     if (!f.name.trim()) e.name = 'Enter your name'
     if (!f.designation.trim()) e.designation = 'Enter your designation'
     if (!f.organization.trim()) e.organization = 'Enter your organisation'
@@ -50,13 +52,22 @@ export default function MentorOnboarding() {
     setForm((f) => ({ ...f, ...patch }))
     setErrors((e) => { const n = { ...e }; Object.keys(patch).forEach((k) => delete n[k]); return n })
   }
+  const photoPreview = useMemo(() => (form.photo ? URL.createObjectURL(form.photo) : ''), [form.photo])
+  useEffect(() => () => { if (photoPreview) URL.revokeObjectURL(photoPreview) }, [photoPreview])
+  const pickPhoto = (file) => {
+    if (!file) return
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setErrors((e) => ({ ...e, photo: 'Use a JPG, PNG or WebP photo' }))
+    if (file.size > 5 * 1024 * 1024) return setErrors((e) => ({ ...e, photo: 'The photo must be under 5 MB' }))
+    set({ photo: file })
+  }
   const goTo = (i) => { setStep(i); setErrors({}); topRef.current?.scrollIntoView({ behavior: 'smooth' }) }
   // PUT /api/mentors/me/profile (name comes from the Google account)
   const submit = async () => {
     setSubmitting(true)
     setSubmitError('')
     try {
-      await put('/mentors/me/profile', {
+      await put('/mentors/me/profile', toFormData({
+        photo: form.photo,
         designation: form.designation.trim(),
         organization: form.organization.trim(),
         yearsOfExperience: Number(form.yearsOfExperience),
@@ -66,7 +77,7 @@ export default function MentorOnboarding() {
         expertise: form.expertise,
         sectors: form.sectors,
         availability: form.availability,
-      })
+      }))
       setDone(true)
     } catch (err) {
       setSubmitError(errorMessage(err))
@@ -105,6 +116,13 @@ export default function MentorOnboarding() {
 
             {step === 0 && (
               <div className="grid gap-6">
+                <Field label="Profile photo" htmlFor="mphoto" required error={errors.photo} hint="A clear photo of your face. JPG, PNG or WebP, up to 5 MB.">
+                  <div className="flex items-center gap-4">
+                    <Avatar src={photoPreview} name={form.name} size={88} />
+                    <input id="mphoto" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0])}
+                      className="min-w-0 text-sm text-ink file:mr-3 file:rounded-lg file:border file:border-line file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:border-glow" />
+                  </div>
+                </Field>
                 <div className="grid gap-6 sm:grid-cols-2">
                   <Field label="Full name" htmlFor="mname" required hint="From your Google account">
                     <TextInput id="mname" value={form.name} readOnly className="bg-sidebar" />
@@ -151,6 +169,7 @@ export default function MentorOnboarding() {
             {step === 2 && (
               <div className="grid gap-5">
                 <ReviewBlock title="Professional details" onEdit={() => goTo(0)}>
+                  <Detail label="Photo">{photoPreview && <Avatar src={photoPreview} name={form.name} size={56} />}</Detail>
                   <Detail label="Name">{form.name}</Detail>
                   <Detail label="Role">{form.designation}, {form.organization}</Detail>
                   <Detail label="Experience">{form.yearsOfExperience} years</Detail>

@@ -10,6 +10,7 @@ const { sendPrivateFile } = require('../services/privateFile.service');
 const { clearAuthCookies } = require('../services/token.service');
 const { scoreMatch } = require('../services/investorMatch.service');
 const { serializeOwnProfile, serializeStartupForInvestor } = require('../services/investorSerializer');
+const { alertAdmins } = require('../services/adminAlert.service');
 
 // Everything a person with the "investor" role does for themselves: profile, verification
 // documents, discovering startups, shortlist, dashboard and settings. Connections, messages and
@@ -190,6 +191,17 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
 
   if (photo && oldPhoto) await removeFile(oldPhoto);
   if (logo && oldLogo) await removeFile(oldLogo);
+  if (firstSubmit) {
+    alertAdmins({
+      title: `Investor waiting for approval: ${req.user.name}`,
+      lines: [
+        `${req.user.name} (${req.user.email}) has applied as an investor and is waiting for your approval.`,
+        [profile.designation, profile.organisationName].filter(Boolean).join(', '),
+        profile.linkedin ? `LinkedIn: ${profile.linkedin}` : '',
+      ].filter(Boolean),
+      link: '/admin/investors',
+    });
+  }
   res.status(firstSubmit ? 201 : 200).json({ success: true, data: serializeOwnProfile(profile, req.user) });
 });
 
@@ -213,6 +225,11 @@ const resubmit = asyncHandler(async (req, res) => {
   profile.verification.status = 'pending';
   profile.verification.reviewedAt = undefined;
   await profile.save();
+  alertAdmins({
+    title: `Investor resubmitted for approval: ${req.user.name}`,
+    lines: [`${req.user.name} (${req.user.email}) updated their profile and is waiting for your approval again.`],
+    link: '/admin/investors',
+  });
   res.json({ success: true, data: serializeOwnProfile(profile, req.user) });
 });
 

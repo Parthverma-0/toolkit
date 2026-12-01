@@ -249,5 +249,5 @@ async function listPayments({ purpose, status, q, skip = 0, limit = 30 }) {
 }
 
 module.exports = {
-  overview, listUsers, userDetail, toolUsage, listPayments, oid,
+  overview, listUsers, userDetail, toolUsage, listPayments, oid, statsFor: countsFor,
 };

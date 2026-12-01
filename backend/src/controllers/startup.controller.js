@@ -21,7 +21,7 @@ const withoutEmpty = (data) => Object.fromEntries(Object.entries(data).filter(([
 // GET /api/startups/me  -> startup (or null) + onboarding checklist for the frontend
 const getMyStartup = asyncHandler(async (req, res) => {
   const startup = await Startup.findOne({ owner: req.user._id }).populate({ path: 'founders', options: { sort: { isPrimary: -1 } } });
-  const onboarding = await getOnboardingStatus(req.user, startup);
+  const onboarding = startup ? await refreshProfileCompletion(startup, req.user) : await getOnboardingStatus(req.user, startup);
   res.json({ success: true, data: startup, onboarding });
 });
 

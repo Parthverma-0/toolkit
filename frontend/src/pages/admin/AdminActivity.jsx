@@ -6,7 +6,7 @@ import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
 import { Field, TextInput } from '../../components/ui/Field.jsx'
 import { useToast } from '../../components/dashboard/ui.jsx'
-import { del, errorMessage, get, patch } from '../../api/client.js'
+import { del, download, errorMessage, get, patch } from '../../api/client.js'
 import { TOOLS } from '../../constants/tools.js'
 import { formatDate, formatDateTime, formatINR, humanize } from '../../utils/format.js'
 
@@ -18,6 +18,25 @@ const PURPOSES = [{ id: '', label: 'All' }, { id: 'tool_report', label: 'Tool re
 const PAY_TONE = { paid: 'success', failed: 'danger', created: 'neutral', refunded: 'warning' }
 
 // Who uses what: usage per tool, per user, and every payment, with search
+// Downloads the CSV for a tab with the filters currently applied
+function ExportButton({ kind, params, label }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const run = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await download(`${BASE}/export/${kind}`, `${kind}.csv`, params)
+      toast('Download started')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <Button size="sm" variant="secondary" disabled={busy} onClick={run}>{busy ? 'Preparing...' : label}</Button>
+}
+
 export default function AdminActivity() {
   const [tab, setTab] = useState('overview')
   const [openUser, setOpenUser] = useState(null)
@@ -120,7 +139,10 @@ function Users({ onOpen }) {
         <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1) }} placeholder="Search by name, email or startup name" />
         <Chips options={ROLES} value={role} onChange={(v) => { setRole(v); setPage(1) }} />
       </div>
-      <div className="mb-3 flex justify-end"><Chips options={[{ id: 'recent', label: 'Recently active' }, { id: 'joined', label: 'Newest' }]} value={sort} onChange={(v) => { setSort(v); setPage(1) }} /></div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <ExportButton kind="users" params={{ role: role || undefined, q: search || undefined }} label="Download contacts and activity (CSV)" />
+        <Chips options={[{ id: 'recent', label: 'Recently active' }, { id: 'joined', label: 'Newest' }]} value={sort} onChange={(v) => { setSort(v); setPage(1) }} />
+      </div>
       <Async state={state}>
         {({ data, pagination }) => (
           <Card>
@@ -154,7 +176,13 @@ function Tools({ initial, onOpenUser }) {
   const state = useApi(() => get(`${BASE}/tools/${type}`, { page, limit: 25 }), [type, page])
   return (
     <div>
-      <div className="mb-5"><Chips options={TOOLS.map((t) => ({ id: t.type, label: t.name }))} value={type} onChange={(v) => { setType(v); setPage(1) }} /></div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Chips options={TOOLS.map((t) => ({ id: t.type, label: t.name }))} value={type} onChange={(v) => { setType(v); setPage(1) }} />
+        <div className="flex gap-2">
+          <ExportButton kind="tools" params={{ type }} label="Download this tool (CSV)" />
+          <ExportButton kind="tools" params={{}} label="Download all tools (CSV)" />
+        </div>
+      </div>
       <Async state={state}>
         {({ data, pagination }) => (
           <Card title={`Startups that used ${toolName(type)}`}>

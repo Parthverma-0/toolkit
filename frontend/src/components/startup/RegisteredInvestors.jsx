@@ -3,6 +3,7 @@ import { ExternalLink, Flag, Star } from 'lucide-react'
 import { Badge, Card, Empty } from '../dashboard/Card.jsx'
 import { Button, Detail, Drawer, SearchInput, StatusPill, useToast } from '../dashboard/ui.jsx'
 import Async from '../dashboard/Async.jsx'
+import LinkedInLink from '../dashboard/LinkedInLink.jsx'
 import { Field, Select, Textarea } from '../ui/Field.jsx'
 import { Avatar } from '../network/People.jsx'
 import useApi from '../../hooks/useApi.js'
@@ -145,7 +146,7 @@ function Body({ i, reload, onChanged }) {
         {!i.limited && <Detail label="Experience">{i.yearsOfExperience != null && `${i.yearsOfExperience} years${i.previousInvestments ? `, ${i.previousInvestments} investments` : ''}`}</Detail>}
         {!i.limited && <Detail label="Expertise">{names(EXPERTISE_AREAS, i.expertise)}</Detail>}
         {!i.limited && <Detail label="Support offered">{[i.mentorshipAvailable && 'Mentorship', i.strategicSupport && 'Strategic guidance', i.networkingSupport && 'Industry connections'].filter(Boolean).join(', ')}</Detail>}
-        {!i.limited && <Detail label="LinkedIn">{i.linkedin && <a href={i.linkedin} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">Profile <ExternalLink size={13} /></a>}</Detail>}
+        {!i.limited && <Detail label="LinkedIn"><LinkedInLink href={i.linkedin} /></Detail>}
         {!i.limited && <Detail label="Website">{i.organisationWebsite && <a href={i.organisationWebsite} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-brand hover:underline">{i.organisationWebsite} <ExternalLink size={13} /></a>}</Detail>}
       </dl>
 

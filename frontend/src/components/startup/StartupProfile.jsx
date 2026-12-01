@@ -112,10 +112,10 @@ const validateStep = (step, f, emailVerified) => {
     if (dippError(f.dippNumber)) e.dippNumber = dippError(f.dippNumber)
   }
   if (step === 1) {
-    // All optional, but a founder entry needs a name once anything else is filled in
-    const anyFounder = [f.designation, f.phone, f.linkedin].some((v) => v.trim())
-    if (anyFounder && !f.fullName.trim()) e.fullName = 'Enter your full name'
-    if (f.phone.trim() && !normalizePhone(f.phone)) e.phone = 'Enter a valid 10-digit mobile number'
+    // Name and mobile number are compulsory; the rest is optional
+    if (!f.fullName.trim()) e.fullName = 'Enter your full name'
+    if (!f.phone.trim()) e.phone = 'Enter your mobile number'
+    else if (!normalizePhone(f.phone)) e.phone = 'Enter a valid 10-digit mobile number'
     if (f.linkedin.trim() && !/^https?:\/\/\S+\.\S+/.test(f.linkedin.trim())) e.linkedin = 'Enter a full URL, e.g. https://linkedin.com/in/...'
   }
   return e
@@ -124,7 +124,7 @@ const validateStep = (step, f, emailVerified) => {
 const STEP_OF_FIELD = { fullName: 1, designation: 1, phone: 1, linkedin: 1 }
 
 // Three-step popup: startup details -> founder & contact -> review.
-// Required: startup name, email, sector, stage. Everything else is optional.
+// Required: startup name, email, sector, stage, founder name and mobile number. Everything else is optional.
 function CompleteProfileModal({ reason, existing, onClose, onDone }) {
   const { user } = useAuth()
   const [form, setForm] = useState(() => initialForm(existing, user))
@@ -182,12 +182,10 @@ function CompleteProfileModal({ reason, existing, onClose, onDone }) {
         await post('/startups/me', startupBody)
         setStartupSaved(true) // a retry after a founder error must not create it twice
       }
-      if (form.fullName.trim()) {
-        await put('/startups/me/founders/primary', toFormData({
-          fullName: form.fullName.trim(), designation: form.designation.trim(),
-          phone: form.phone.trim() ? normalizePhone(form.phone) : undefined, linkedin: form.linkedin.trim(),
-        }))
-      }
+      await put('/startups/me/founders/primary', toFormData({
+        fullName: form.fullName.trim(), designation: form.designation.trim(),
+        phone: normalizePhone(form.phone), linkedin: form.linkedin.trim(),
+      }))
       await onDone()
     } catch (err) {
       const fe = fieldErrors(err)
@@ -316,7 +314,7 @@ function CompleteProfileModal({ reason, existing, onClose, onDone }) {
                 </div>
               </Field>
               <div className="grid gap-5 sm:grid-cols-2">
-                <Field label="Mobile number" htmlFor="cp-phone" optional error={errors.phone}>
+                <Field label="Mobile number" htmlFor="cp-phone" required error={errors.phone}>
                   <div className="relative">
                     <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-ink-soft">+91</span>
                     <TextInput id="cp-phone" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} placeholder="98765 43210"

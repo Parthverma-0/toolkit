@@ -88,6 +88,7 @@ import ChatWidget from './components/support/ChatWidget.jsx'
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'))
 const AdminMentors = lazy(() => import('./pages/admin/AdminMentors.jsx'))
 const AdminVideos = lazy(() => import('./pages/admin/AdminVideos.jsx'))
+const AdminGrants = lazy(() => import('./pages/admin/AdminGrants.jsx'))
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
 import { InvestorProvider } from './components/investor/InvestorContext.jsx'
 import { INCUBATOR_ENABLED } from './constants/features.js'
@@ -238,6 +239,7 @@ export default function App() {
         <Route path="investors" element={<AdminInvestors />} />
         <Route path="mentors" element={<AdminMentors />} />
         <Route path="videos" element={<AdminVideos />} />
+        <Route path="grants" element={<AdminGrants />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="support" element={<AdminSupport />} />
