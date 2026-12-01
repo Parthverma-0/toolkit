@@ -79,7 +79,7 @@ function VideosView({ list, reload }) {
       if (draft._id) await patch(`/videos/${draft._id}`, body, options)
       else await post('/videos', body, options)
       setDraft(null)
-      toast(status === 'published' ? 'Video published' : 'Saved as draft')
+      toast(status === 'published' ? 'Submitted for approval. We will tell you once it is reviewed.' : 'Saved as draft')
       reload()
     } catch (err) {
       setError(errorMessage(err))
@@ -92,7 +92,7 @@ function VideosView({ list, reload }) {
   const setStatus = async (v, status) => {
     try {
       await patch(`/videos/${v._id}`, { status })
-      toast(status === 'archived' ? 'Video archived' : 'Video published')
+      toast(status === 'archived' ? 'Video archived' : status === 'draft' ? 'Submission withdrawn' : 'Submitted for approval')
       reload()
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -136,15 +136,19 @@ function VideosView({ list, reload }) {
                   <p className="text-sm font-medium text-ink">{v.title}</p>
                   <p className="text-xs text-ink-soft">
                     {[v.price ? formatINR(v.price) : 'Free', humanize(v.category), v.durationSeconds && formatDuration(v.durationSeconds), v.sourceType === 'external' && 'External link'].filter(Boolean).join(' · ')}
+                    {v.status === 'pending' && ' · waiting for admin approval'}
                     {v.status === 'published' && ` · ${(v.views ?? 0).toLocaleString('en-IN')} views · ${v.likesCount ?? 0} likes · ${formatDate(v.publishedAt)}`}
                   </p>
+                  {v.status === 'rejected' && v.review?.rejectionReason && <p className="mt-1 text-xs text-red-600">Not approved: {v.review.rejectionReason}</p>}
                 </div>
                 <div className="flex items-center gap-2">
-                  <StatusPill status={v.status === 'published' ? 'open' : v.status === 'archived' ? 'closed' : 'draft'} label={humanize(v.status)} />
+                  <StatusPill status={v.status === 'published' ? 'open' : v.status === 'archived' ? 'closed' : v.status === 'pending' ? 'pending' : v.status === 'rejected' ? 'rejected' : 'draft'} label={v.status === 'pending' ? 'In review' : v.status === 'published' ? 'Live' : humanize(v.status)} />
                   <Button size="sm" variant="ghost" onClick={() => openDraft(v)}>Edit</Button>
                   {v.status === 'published'
                     ? <Button size="sm" variant="ghost" onClick={() => setStatus(v, 'archived')}>Archive</Button>
-                    : <Button size="sm" variant="secondary" onClick={() => setStatus(v, 'published')}>Publish</Button>}
+                    : v.status === 'pending'
+                      ? <Button size="sm" variant="ghost" onClick={() => setStatus(v, 'draft')}>Withdraw</Button>
+                      : <Button size="sm" variant="secondary" onClick={() => setStatus(v, 'published')}>{v.status === 'rejected' ? 'Resubmit' : 'Submit for approval'}</Button>}
                 </div>
               </li>
             ))}
@@ -160,7 +164,7 @@ function VideosView({ list, reload }) {
               ? <Button variant="danger" disabled={saving} onClick={() => remove(draft)}>Confirm delete</Button>
               : <Button variant="danger" disabled={saving} onClick={() => setConfirmDelete(true)}>Delete</Button>)}
             <Button variant="ghost" className="mr-auto" disabled={saving} onClick={() => save('draft')}>Save draft</Button>
-            <Button disabled={saving} onClick={() => save('published')}>{saving ? (progress !== null && progress < 1 ? `Uploading ${Math.round(progress * 100)}%` : 'Saving...') : 'Publish'}</Button>
+            <Button disabled={saving} onClick={() => save('published')}>{saving ? (progress !== null && progress < 1 ? `Uploading ${Math.round(progress * 100)}%` : 'Saving...') : 'Submit for approval'}</Button>
           </>
         )}>
         {draft && (

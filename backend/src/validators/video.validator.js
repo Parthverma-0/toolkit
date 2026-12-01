@@ -39,7 +39,7 @@ const listVideos = [
   query('sort').optional().isIn(['latest', 'popular', 'most_liked']),
 ];
 
-const listMine = [query('status').optional().isIn(STATUSES)];
+const listMine = [query('status').optional().isIn([...STATUSES, 'pending', 'rejected'])];
 
 const videoId = [param('id').isMongoId().withMessage('Invalid video id')];
 

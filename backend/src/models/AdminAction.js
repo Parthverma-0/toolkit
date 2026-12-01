@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const adminActionSchema = new mongoose.Schema(
   {
     admin: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    action: { type: String, enum: ['suspend', 'reactivate', 'delete', 'verify_mentor', 'unverify_mentor'], required: true },
+    action: { type: String, enum: ['suspend', 'reactivate', 'delete', 'verify_mentor', 'unverify_mentor', 'approve_video', 'reject_video'], required: true },
     // The affected account. After a delete the User row is gone, so the essentials are kept here.
     target: { type: mongoose.Schema.Types.ObjectId },
     targetName: String,

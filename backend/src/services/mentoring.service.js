@@ -109,9 +109,15 @@ const requestSession = async ({ user, startup, body }) => {
   if (!offering) throw ApiError.badRequest('That session type is not offered by this mentor');
 
   const start = new Date(body.scheduledAt);
+  // One open request per mentor: wait for their answer before asking again
+  if (await MentoringSession.exists({ startup: startup._id, mentor: mentor._id, status: { $in: ['requested', 'proposed'] } })) {
+    throw ApiError.conflict('You already have a pending request with this mentor. Wait for their reply before sending another.');
+  }
   await assertBookable(mentor._id, start, offering.durationMinutes);
 
-  const session = await MentoringSession.create({
+  let session;
+  try {
+    session = await MentoringSession.create({
     mentor: mentor._id,
     startup: startup._id,
     requestedBy: user._id,
@@ -123,11 +129,17 @@ const requestSession = async ({ user, startup, body }) => {
     price: offering.price,
     mode: body.mode,
     location: body.location,
-  });
+    });
+  } catch (err) {
+    if (err.code === 11000) throw ApiError.conflict('You already have a pending request with this mentor. Wait for their reply before sending another.');
+    throw err;
+  }
+  // In-app notification and email to the mentor. Never fails the request; failures are logged.
   await tell(mentor._id, mentor.email, {
     title: `New mentoring request: ${session.topic}`,
     lines: [
-      `${startup.name} requested "${session.topic}" (${session.durationMinutes} min, ${session.price ? money(session.price) : 'free'}) on ${when(start)}.`,
+      `${startup.name} requested "${session.topic}" (${session.durationMinutes} min, ${session.price ? money(session.price) : 'free'}) on ${when(start)}, ${session.mode === 'online' ? 'online' : 'in person'}.`,
+      `Agenda: ${session.agenda}`,
       'Confirm, suggest another time or decline from the Sessions page.',
     ],
     link: SESSIONS_LINK.mentor,

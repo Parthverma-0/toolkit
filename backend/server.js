@@ -21,4 +21,5 @@ const boot = async (attempt = 1) => {
   scheduler.start();
 };
 if (!config.smtp.host) console.warn(`[mail] SMTP is not configured: emails are ${config.isProd ? 'NOT delivered' : 'only printed to this console'}. Set SMTP_HOST/USER/PASS and MAIL_FROM.`);
+if (/localhost|127.0.0.1/.test(config.clientUrl)) console.warn(`[config] CLIENT_URL is ${config.clientUrl}: every link in emails (approvals, notifications, replies) will point there. Set CLIENT_URL to your real website address on the deployed backend.`);
 boot();

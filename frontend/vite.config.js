@@ -16,6 +16,16 @@ const backendGoogleClientId = () => {
   }
 }
 
+// Reloading a deep link (/mentor/sessions) on a static host asks for a file that does not exist. Emitting a copy of
+// index.html as 404.html makes hosts that serve 404.html (Vercel, Netlify, GitHub Pages) boot the app on any path.
+const spaFallback = () => ({
+  name: 'spa-404-fallback',
+  apply: 'build',
+  closeBundle() {
+    try { fs.copyFileSync('dist/index.html', 'dist/404.html') } catch { /* no index.html: nothing to copy */ }
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -24,7 +34,7 @@ export default defineConfig(({ mode }) => {
   const backend = env.BACKEND_URL || 'http://localhost:5000'
 
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), spaFallback()],
     define: {
       __GOOGLE_CLIENT_ID__: JSON.stringify(env.VITE_GOOGLE_CLIENT_ID || env.GOOGLE_CLIENT_ID || backendGoogleClientId()),
     },

@@ -40,6 +40,7 @@ const mentoringSessionSchema = new mongoose.Schema(
 );
 
 mentoringSessionSchema.index({ mentor: 1, scheduledAt: 1 });
+mentoringSessionSchema.index({ startup: 1, mentor: 1 }, { unique: true, partialFilterExpression: { status: 'requested' } });
 mentoringSessionSchema.index({ startup: 1, status: 1 });
 
 module.exports = mongoose.model('MentoringSession', mentoringSessionSchema);

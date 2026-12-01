@@ -1,4 +1,4 @@
-const { MentoringSession } = require('../models');
+const { MentoringSession, MentorProfile } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPagination, paginationMeta } = require('../utils/pagination');
@@ -21,7 +21,8 @@ const populated = async (session, user) => {
     { path: 'mentor', select: 'name avatar' },
     { path: 'startup', select: 'name logo sector stage' },
   ]);
-  return mentoring.forViewer(session, user);
+  const profile = await MentorProfile.findOne({ user: session.mentor._id }).select('photo').lean();
+  return { ...mentoring.forViewer(session, user), mentorPhoto: profile?.photo };
 };
 
 // POST /api/mentoring/sessions  (startup)
@@ -49,7 +50,9 @@ const listSessions = asyncHandler(async (req, res) => {
       .limit(pagination.limit),
     MentoringSession.countDocuments(filter),
   ]);
-  res.json({ success: true, data: items.map((s) => mentoring.forViewer(s, req.user)), pagination: paginationMeta(pagination, total) });
+  const photos = Object.fromEntries((await MentorProfile.find({ user: { $in: items.map((s) => s.mentor?._id).filter(Boolean) } }).select('user photo').lean())
+    .map((p) => [String(p.user), p.photo]));
+  res.json({ success: true, data: items.map((s) => ({ ...mentoring.forViewer(s, req.user), mentorPhoto: photos[String(s.mentor?._id)] })), pagination: paginationMeta(pagination, total) });
 });
 
 // GET /api/mentoring/sessions/:id

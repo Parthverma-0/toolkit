@@ -18,7 +18,15 @@ const videoSchema = new mongoose.Schema(
     resources: [{ name: String, url: String }], // attached slides, templates, etc.
     // Whole rupees. 0 = free (older videos); new videos are priced Rs 499 - 5,000
     price: { type: Number, default: 0, min: 0 },
-    status: { type: String, enum: ['draft', 'published', 'archived'], default: 'draft' },
+    // draft -> pending (submitted, waiting for an admin) -> published | rejected. Mentors cannot publish directly.
+    status: { type: String, enum: ['draft', 'pending', 'published', 'rejected', 'archived'], default: 'draft' },
+    review: {
+      approved: Boolean, // true once an admin approved the current content; reset when the video or title changes
+      submittedAt: Date,
+      reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      reviewedAt: Date,
+      rejectionReason: String,
+    },
     views: { type: Number, default: 0 },
     likes: { type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], select: false },
     likesCount: { type: Number, default: 0 },

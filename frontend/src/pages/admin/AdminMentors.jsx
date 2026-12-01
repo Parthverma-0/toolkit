@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { Badge, Card, Empty } from '../../components/dashboard/Card.jsx'
 import { Button, Chips, PageHeader, SearchInput, useToast } from '../../components/dashboard/ui.jsx'
 import Async from '../../components/dashboard/Async.jsx'
+import Avatar from '../../components/dashboard/Avatar.jsx'
 import { durationLabel, priceLabel } from '../../components/dashboard/OfferingsEditor.jsx'
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
@@ -21,13 +22,18 @@ export default function AdminMentors() {
   const search = useDebounced(q)
   const state = useApi(() => get('/admin/mentors', { verified: verified || undefined, q: search || undefined, page, limit: 20 }), [verified, search, page])
 
+  const [working, setWorking] = useState(null) // id being updated: its button is disabled so it can't be clicked twice
   const decide = async (m, isVerified) => {
+    if (working) return
+    setWorking(m._id)
     try {
       await patch(`/admin/mentors/${m._id}/verify`, { isVerified })
       toast(isVerified ? `${m.user?.name} approved and notified` : 'Approval removed')
       state.reload()
     } catch (err) {
       toast(errorMessage(err), 'error')
+    } finally {
+      setWorking(null)
     }
   }
 
@@ -45,6 +51,8 @@ export default function AdminMentors() {
               <ul className="divide-y divide-line">
                 {data.map((m) => (
                   <li key={m._id} className="flex flex-wrap items-start justify-between gap-4 py-4">
+                    <div className="flex min-w-0 gap-4">
+                    <Avatar src={m.photo} name={m.user?.name} size={64} />
                     <div className="min-w-0">
                       <p className="text-base font-semibold text-ink">{m.user?.name} <Badge tone={m.isVerified ? 'success' : 'warning'}>{m.isVerified ? 'Approved' : 'Pending'}</Badge>
                         {m.user?.status === 'suspended' && <Badge tone="danger">Suspended</Badge>}</p>
@@ -60,9 +68,10 @@ export default function AdminMentors() {
                       </p>
                       <p className="text-sm text-ink-soft">Availability: {(m.availability ?? []).length ? `${m.availability.length} weekly slots` : 'none yet'}</p>
                     </div>
+                    </div>
                     {m.isVerified
-                      ? <Button size="sm" variant="secondary" onClick={() => decide(m, false)}>Remove approval</Button>
-                      : <Button size="sm" onClick={() => decide(m, true)}>Approve</Button>}
+                      ? <Button size="sm" variant="secondary" disabled={working === m._id} onClick={() => { if (window.confirm(`Remove approval for ${m.user?.name}? They will be hidden from founders.`)) decide(m, false) }}>Remove approval</Button>
+                      : <Button size="sm" disabled={working === m._id} onClick={() => decide(m, true)}>{working === m._id ? 'Approving...' : 'Approve'}</Button>}
                   </li>
                 ))}
               </ul>

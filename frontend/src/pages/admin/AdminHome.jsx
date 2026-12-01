@@ -13,16 +13,18 @@ export default function AdminHome() {
     get('/admin/stats').then((r) => r.data),
     get('/support/tickets', { status: 'open', limit: 1 }),
     get('/admin/investor-network/stats').then((r) => r.data).catch(() => null),
-  ]).then(([stats, tickets, investors]) => ({ stats, openTickets: tickets.open || 0, investors })))
+    get('/admin/videos', { status: 'pending', limit: 1 }).then((r) => r.pending || 0).catch(() => 0),
+  ]).then(([stats, tickets, investors, pendingVideos]) => ({ stats, openTickets: tickets.open || 0, investors, pendingVideos })))
 
   return (
     <div>
       <PageHeader title="Overview" subtitle="Everything on Startup Toolkit at a glance, and what needs you." />
       <Async state={state}>
-        {({ stats, openTickets, investors }) => {
+        {({ stats, openTickets, investors, pendingVideos }) => {
           const pendingInvestors = (investors?.pending || 0) + (investors?.infoRequired || 0)
           const todo = [
             { to: '/admin/mentors', label: 'Mentors waiting for approval', n: stats.pendingReview.mentors },
+            { to: '/admin/videos', label: 'Videos waiting for approval', n: pendingVideos },
             { to: '/admin/investors', label: 'Investors waiting for verification', n: pendingInvestors },
             { to: '/admin/support', label: 'Open support messages', n: openTickets },
           ]

@@ -50,6 +50,7 @@ export const ADMIN_NAV = [
   { heading: 'People' },
   { to: '/admin/activity', label: 'Users & activity', icon: Activity },
   { to: '/admin/mentors', label: 'Mentors', icon: GraduationCap },
+  { to: '/admin/videos', label: 'Videos', icon: SquarePlay },
   { to: '/admin/investors', label: 'Investors', icon: ShieldCheck },
   { heading: 'Money and help' },
   { to: '/admin/payments', label: 'Payments', icon: Wallet },

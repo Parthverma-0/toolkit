@@ -43,8 +43,10 @@ const createTicket = asyncHandler(async (req, res) => {
 
 // GET /support/tickets/mine
 const myTickets = asyncHandler(async (req, res) => {
-  const items = await SupportTicket.find({ user: req.user._id }).sort('-createdAt').limit(20)
-    .select('subject message category status createdAt resolvedAt replies.body replies.at');
+  // Users only learn whether we replied, never whether the team has opened or is working on it
+  const rows = await SupportTicket.find({ user: req.user._id }).sort('-createdAt').limit(20)
+    .select('subject message category createdAt replies.body replies.at').lean();
+  const items = rows.map(({ replies = [], ...t }) => ({ ...t, replied: replies.length > 0, replies: replies.map((r) => ({ body: r.body, at: r.at })) }));
   res.json({ items });
 });
 

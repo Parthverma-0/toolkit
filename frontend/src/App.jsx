@@ -70,6 +70,7 @@ import Support from './pages/support/Support.jsx'
 import ChatWidget from './components/support/ChatWidget.jsx'
 import AdminHome from './pages/admin/AdminHome.jsx'
 import AdminMentors from './pages/admin/AdminMentors.jsx'
+import AdminVideos from './pages/admin/AdminVideos.jsx'
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
 import { InvestorProvider } from './components/investor/InvestorContext.jsx'
 import { INCUBATOR_ENABLED } from './constants/features.js'
@@ -217,6 +218,7 @@ export default function App() {
         <Route index element={<AdminHome />} />
         <Route path="investors" element={<AdminInvestors />} />
         <Route path="mentors" element={<AdminMentors />} />
+        <Route path="videos" element={<AdminVideos />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="support" element={<AdminSupport />} />

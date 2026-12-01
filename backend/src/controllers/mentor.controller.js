@@ -24,6 +24,8 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
   const linkedin = 'linkedin' in update ? String(update.linkedin || '').trim() : existing?.linkedin;
   if (!existing && !linkedin) throw ApiError.badRequest('LinkedIn profile is required').withCode('VALIDATION_ERROR');
   if ('linkedin' in update && !linkedin) throw ApiError.badRequest('LinkedIn profile is required').withCode('VALIDATION_ERROR');
+  // A profile photo is compulsory: founders choose mentors by it
+  if (!photo && !existing?.photo && !existing) throw ApiError.badRequest('A profile photo is required').withCode('VALIDATION_ERROR');
   if (photo) update.photo = toPublicUrl(photo);
 
   const profile = await MentorProfile.findOneAndUpdate(
@@ -59,7 +61,7 @@ const listMentors = asyncHandler(async (req, res) => {
   const userIds = await User.find(userFilter).distinct('_id');
 
   // Only approved mentors who have something to book appear to founders
-  const filter = { user: { $in: userIds }, isVerified: true, availability: { $exists: true, $not: { $size: 0 } }, 'offerings.active': true };
+  const filter = { user: { $in: userIds }, isVerified: true, photo: { $exists: true, $ne: '' }, availability: { $exists: true, $not: { $size: 0 } }, 'offerings.active': true };
   if (expertise) filter.expertise = expertise;
   if (sector) filter.sectors = sector;
 
@@ -81,7 +83,7 @@ const getMentor = asyncHandler(async (req, res) => {
   if (!user) throw ApiError.notFound('Mentor not found');
 
   const [profile, publishedVideos] = await Promise.all([
-    MentorProfile.findOne({ user: user._id, isVerified: true }),
+    MentorProfile.findOne({ user: user._id, isVerified: true, photo: { $exists: true, $ne: '' } }),
     Video.countDocuments({ mentor: user._id, status: 'published' }),
   ]);
 

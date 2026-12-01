@@ -120,8 +120,17 @@ const listMentors = asyncHandler(async (req, res) => {
 
 // PATCH /api/admin/mentors/:id/verify  { isVerified }   (:id = MentorProfile id)
 const verifyMentor = asyncHandler(async (req, res) => {
-  const profile = await MentorProfile.findByIdAndUpdate(req.params.id, { isVerified: req.body.isVerified }, { new: true });
-  if (!profile) throw ApiError.notFound('Mentor profile not found');
+  // Only a real change updates the profile and notifies the mentor; repeating it does nothing (no duplicate emails)
+  const wanted = Boolean(req.body.isVerified);
+  const existing = await MentorProfile.findById(req.params.id);
+  if (!existing) throw ApiError.notFound('Mentor profile not found');
+  if (existing.isVerified === wanted) return res.json({ success: true, data: existing, unchanged: true });
+  const profile = await MentorProfile.findOneAndUpdate(
+    { _id: req.params.id, isVerified: !wanted }, // atomic: two quick clicks can only flip it once
+    { isVerified: wanted },
+    { new: true },
+  );
+  if (!profile) return res.json({ success: true, data: await MentorProfile.findById(req.params.id), unchanged: true });
   const user = await User.findById(profile.user).select('email name role');
   if (user) {
     await logAction(req, req.body.isVerified ? 'verify_mentor' : 'unverify_mentor', user);

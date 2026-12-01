@@ -6,11 +6,12 @@ import OfferingsEditor from '../../components/dashboard/OfferingsEditor.jsx'
 import { Button, Detail, Drawer, PageHeader, useToast } from '../../components/dashboard/ui.jsx'
 import { Field, Textarea, TextInput } from '../../components/ui/Field.jsx'
 import Async from '../../components/dashboard/Async.jsx'
+import Avatar from '../../components/dashboard/Avatar.jsx'
 import { SECTORS } from '../../constants/startup.js'
 import { VIDEO_CATEGORIES, WEEKDAYS } from '../../constants/enums.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import useApi from '../../hooks/useApi.js'
-import { errorMessage, get, put } from '../../api/client.js'
+import { errorMessage, get, put, toFormData } from '../../api/client.js'
 import { humanize } from '../../utils/format.js'
 
 const EXPERTISE = VIDEO_CATEGORIES.filter((c) => c !== 'other').map((c) => ({ id: c, label: humanize(c) }))
@@ -40,18 +41,34 @@ function ProfileView({ profile, setProfile }) {
     toast(message)
   }
 
+  const pickPhoto = (file) => {
+    if (!file) return
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError('Use a JPG, PNG or WebP photo')
+    if (file.size > 5 * 1024 * 1024) return setError('The photo must be under 5 MB')
+    setError('')
+    setDraft((d) => ({ ...d, photoFile: file, photoPreview: URL.createObjectURL(file) }))
+  }
+
   const save = async () => {
+    if (!draft.photoFile && !profile.photo) return setError('A profile photo is required. Founders choose mentors by it.')
     if (!draft.designation.trim() || !draft.organization.trim()) return setError('Designation and organisation are required')
     if (!draft.expertise.length) return setError('Pick at least one area of expertise')
     if (!/^https?:\/\/([\w-]+\.)*linkedin\.com\/\S+/i.test((draft.linkedin || '').trim())) return setError('Enter your LinkedIn profile link, e.g. https://linkedin.com/in/your-name')
     setSaving(true)
     try {
-      await persist({
+      const fields = {
         designation: draft.designation.trim(), organization: draft.organization.trim(),
         yearsOfExperience: draft.yearsOfExperience === '' ? undefined : Number(draft.yearsOfExperience),
         bio: draft.bio.trim(), expertise: draft.expertise, sectors: draft.sectors,
         linkedin: draft.linkedin?.trim() || '', website: draft.website?.trim() || '',
-      }, 'Profile updated')
+      }
+      if (draft.photoFile) {
+        const fd = toFormData({ ...fields, photo: draft.photoFile })
+        fd.set('website', fields.website) // toFormData skips blanks; an emptied website must still be saved
+        await persist(fd, 'Profile updated')
+      } else {
+        await persist(fields, 'Profile updated')
+      }
       setDraft(null)
       setError('')
     } catch (err) {
@@ -84,9 +101,13 @@ function ProfileView({ profile, setProfile }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <Card>
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div>
+            <div className="flex items-center gap-4">
+              <Avatar src={profile.photo} name={user?.name} size={88} />
+              <div>
               <p className="text-xl font-semibold text-ink">{user?.name}</p>
               <p className="text-sm text-ink-soft">{[profile.designation, profile.organization].filter(Boolean).join(', ')}{profile.yearsOfExperience !== '' && profile.yearsOfExperience != null && ` · ${profile.yearsOfExperience} years`}</p>
+              {!profile.photo && <p className="mt-1 text-sm font-medium text-red-600">Add a profile photo: founders cannot see you without one.</p>}
+              </div>
             </div>
             <Badge tone={profile.isVerified ? 'success' : 'warning'}>{profile.isVerified ? 'Verified mentor' : 'Verification pending'}</Badge>
           </div>
@@ -119,6 +140,13 @@ function ProfileView({ profile, setProfile }) {
         footer={<><Button variant="ghost" onClick={() => setDraft(null)}>Cancel</Button><Button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</Button></>}>
         {draft && (
           <div className="grid gap-5">
+            <Field label="Profile photo" htmlFor="pph" required hint="A clear photo of your face. JPG, PNG or WebP, up to 5 MB.">
+              <div className="flex items-center gap-4">
+                <Avatar src={draft.photoPreview || profile.photo} name={user?.name} size={80} />
+                <input id="pph" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickPhoto(e.target.files?.[0])}
+                  className="min-w-0 text-sm text-ink file:mr-3 file:rounded-lg file:border file:border-line file:bg-white file:px-3 file:py-2 file:text-sm file:font-semibold file:text-ink hover:file:border-glow" />
+              </div>
+            </Field>
             <Field label="Full name" htmlFor="pn" hint="From your Google account"><TextInput id="pn" value={user?.name ?? ''} readOnly className="bg-sidebar" /></Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Designation" htmlFor="pd" required><TextInput id="pd" value={draft.designation} onChange={(e) => setDraft({ ...draft, designation: e.target.value })} /></Field>

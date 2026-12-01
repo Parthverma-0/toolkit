@@ -24,6 +24,9 @@ export default function Grants() {
 
   const appList = apps.data ?? []
   const appFor = (id) => appList.find((a) => a.grant?._id === id)
+  // Grants with an official registration page send the founder straight there
+  const officialUrl = (grant) => (/^https?:\/\//i.test(grant?.applicationUrl || '') ? grant.applicationUrl : null)
+  const goRegister = (grant) => window.open(officialUrl(grant), '_blank', 'noopener,noreferrer')
 
   const open = async (grantId) => {
     setError('')
@@ -102,9 +105,13 @@ export default function Grants() {
                         </div>
                         {app && app.status !== 'draft'
                           ? <StatusPill status={app.status} />
-                          : <Button size="sm" disabled={g.status !== 'open'} onClick={() => open(g._id)}>
-                            {g.status !== 'open' ? 'Opens soon' : app ? 'Continue draft' : 'View & apply'}
-                          </Button>}
+                          : officialUrl(g) && !app
+                            ? <Button size="sm" disabled={g.status !== 'open'} onClick={() => goRegister(g)}>
+                              {g.status !== 'open' ? 'Opens soon' : 'Apply on official site'}
+                            </Button>
+                            : <Button size="sm" disabled={g.status !== 'open'} onClick={() => open(g._id)}>
+                              {g.status !== 'open' ? 'Opens soon' : app ? 'Continue draft' : 'View & apply'}
+                            </Button>}
                       </div>
                     </Card>
                   )
@@ -161,7 +168,7 @@ export default function Grants() {
               <Detail label="Deadline">{selected.deadline && `${formatDate(selected.deadline)} · ${relativeDays(selected.deadline)}`}</Detail>
               <Detail label="Sectors">{(selected.sectors ?? []).map((s) => labelOf(SECTORS, s)).join(', ') || 'All sectors'}</Detail>
               <Detail label="Stages">{(selected.stages ?? []).map((s) => labelOf(STAGES, s)).join(', ') || 'All stages'}</Detail>
-              {selected.applyUrl && <Detail label="Official page"><a href={selected.applyUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">{selected.applyUrl}</a></Detail>}
+              {officialUrl(selected) && <Detail label="Official page"><a href={selected.applicationUrl} target="_blank" rel="noreferrer" className="text-brand hover:underline">{selected.applicationUrl}</a></Detail>}
             </dl>
             {selected.eligibility?.length > 0 && (
               <div>

@@ -7,9 +7,37 @@ const { forViewer } = require('../utils/videoEmbed');
 const { toPublicUrl, removeFile } = require('../services/storage.service');
 const payments = require('../services/payment.service');
 const pricing = require('../config/pricing');
+const { alertAdmins } = require('../services/adminAlert.service');
 
 const EDITABLE_FIELDS = ['title', 'description', 'category', 'tags', 'status', 'durationSeconds', 'resources', 'price'];
 const MENTOR_FIELDS = 'name avatar';
+
+// Mentors can never publish on their own. Asking for "published" submits the video for admin review, unless
+// the same approved content is just being put back on sale. Returns true when the video newly entered review.
+const applyStatus = (video, requested, contentChanged) => {
+  const before = video.status;
+  let next = requested || before;
+  if (contentChanged && before === 'published' && next !== 'draft' && next !== 'archived') next = 'published';
+  if (contentChanged && before === 'archived') video.set('review.approved', false);
+  if (next === 'published') {
+    const reapproved = (before === 'published' || before === 'archived') && !contentChanged && (video.review?.approved || before === 'published' || (video.publishedAt && video.review?.approved === undefined));
+    next = reapproved ? 'published' : 'pending';
+  }
+  if (before === 'published' && next === 'archived') video.set('review.approved', !contentChanged);
+  video.status = next;
+  if (next === 'pending') {
+    video.set('review.approved', false);
+    video.set('review.submittedAt', new Date());
+    video.set('review.rejectionReason', undefined);
+  }
+  return next === 'pending' && before !== 'pending';
+};
+
+const alertReview = (video, user) => alertAdmins({
+  title: `Video waiting for approval: ${video.title}`,
+  lines: [`${user.name} submitted the video "${video.title}" (Rs ${video.price || 0}) for review.`],
+  link: '/admin/videos',
+});
 const SORTS = { latest: { publishedAt: -1 }, popular: { views: -1 }, most_liked: { likesCount: -1 } };
 
 // works whether `mentor` is populated or a raw ObjectId (ObjectId._id returns itself)
@@ -65,9 +93,12 @@ const createVideo = asyncHandler(async (req, res) => {
   const thumbnail = req.files?.thumbnail?.[0];
   const data = { ...pick(req.body, EDITABLE_FIELDS), ...source, mentor: req.user._id };
   if (thumbnail) data.thumbnailUrl = toPublicUrl(thumbnail);
-  if (data.status === 'published') data.publishedAt = new Date();
+  const requested = data.status;
+  data.status = 'draft';
 
-  const video = await Video.create(data);
+  const video = new Video(data);
+  if (applyStatus(video, requested, false)) alertReview(video, req.user);
+  await video.save();
   res.status(201).json({ success: true, data: video });
 });
 
@@ -143,19 +174,25 @@ const updateVideo = asyncHandler(async (req, res) => {
   const oldFiles = [];
 
   checkPrice(req.body.price, video.price);
-  Object.assign(video, pick(req.body, EDITABLE_FIELDS));
+  const { status: requested, ...fields } = pick(req.body, EDITABLE_FIELDS);
+  const titleBefore = video.title;
+  Object.assign(video, fields);
+  let contentChanged = video.title !== titleBefore;
 
   const source = resolveSource(req);
   if (source && source.videoUrl !== video.videoUrl) {
     oldFiles.push(video.videoUrl);
     Object.assign(video, source);
+    contentChanged = true;
   }
   const thumbnail = req.files?.thumbnail?.[0];
   if (thumbnail) {
     oldFiles.push(video.thumbnailUrl);
     video.thumbnailUrl = toPublicUrl(thumbnail);
+    contentChanged = true;
   }
-  if (video.status === 'published' && !video.publishedAt) video.publishedAt = new Date();
+  // Changed content of an approved video goes back to review; everything else keeps its status
+  if (applyStatus(video, requested, contentChanged)) alertReview(video, req.user);
 
   await video.save();
   await Promise.all(oldFiles.map(removeFile));

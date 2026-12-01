@@ -12,8 +12,6 @@ import { HOME } from '../../constants/auth.js'
 import { AUDIENCES, FAQS, TICKET_CATEGORIES } from '../../constants/support.js'
 import { formatDate } from '../../utils/format.js'
 
-const TICKET_TONE = { open: 'warning', in_progress: 'brand', resolved: 'success' }
-const TICKET_LABEL = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved' }
 
 function Faq({ faq, open, onToggle }) {
   return (
@@ -66,8 +64,11 @@ function MyTickets() {
             <div className="min-w-0">
               <p className="truncate font-medium text-ink">{t.subject || t.message}</p>
               <p className="text-sm text-ink-soft">{formatDate(t.createdAt)}</p>
+              {t.replies.map((r, i) => (
+                <p key={i} className="mt-2 rounded-lg bg-brand-soft/60 p-3 text-sm whitespace-pre-wrap text-ink"><span className="mb-0.5 block text-xs text-ink-soft">Our reply, {formatDate(r.at)}</span>{r.body}</p>
+              ))}
             </div>
-            <Badge tone={TICKET_TONE[t.status]}>{TICKET_LABEL[t.status]}</Badge>
+            <Badge tone={t.replied ? 'success' : 'neutral'}>{t.replied ? 'Replied' : 'Not replied'}</Badge>
           </li>
         ))}
       </ul>

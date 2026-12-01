@@ -7,7 +7,7 @@ const sessionId = param('id').isMongoId().withMessage('Invalid session id');
 const requestSession = [
   body('mentor').isMongoId().withMessage('mentor (user id) is required'),
   body('offering').isMongoId().withMessage('Pick one of the mentor\'s session types'),
-  body('agenda').optional().isString().trim().isLength({ max: 2000 }),
+  body('agenda').isString().withMessage('Add an agenda for the session').bail().trim().isLength({ min: 10, max: 2000 }).withMessage('Describe the agenda in at least 10 characters so the mentor can prepare'),
   body('scheduledAt').isISO8601().withMessage('scheduledAt must be a date-time').toDate()
     .custom((d) => d > new Date(Date.now() + 60 * 60 * 1000)).withMessage('Book at least 1 hour in advance'),
   body('mode').optional().isIn(['online', 'offline']),

@@ -21,6 +21,10 @@ router.patch('/users/:id/status', v.setUserStatus, validate, admin.setUserStatus
 router.delete('/users/:id', v.deleteUser, validate, admin.deleteUser);
 router.get('/actions', v.listActions, validate, admin.listActions);
 
+const adminVideo = require('../controllers/adminVideo.controller');
+router.get('/videos', adminVideo.validators.list, validate, adminVideo.listVideos);
+router.patch('/videos/:id/review', adminVideo.validators.review, validate, adminVideo.reviewVideo);
+
 router.get('/startups', v.listStartups, validate, admin.listStartups);
 
 router.route('/grants')

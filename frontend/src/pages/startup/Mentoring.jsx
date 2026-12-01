@@ -5,6 +5,7 @@ import { Button, Chips, Detail, Drawer, PageHeader, SearchInput, StatusPill, Tab
 import { ErrorText, Field, Pills, Textarea } from '../../components/ui/Field.jsx'
 import { TextInput } from '../../components/ui/Field.jsx'
 import Async from '../../components/dashboard/Async.jsx'
+import Avatar from '../../components/dashboard/Avatar.jsx'
 import { durationLabel, priceLabel } from '../../components/dashboard/OfferingsEditor.jsx'
 import { VIDEO_CATEGORIES } from '../../constants/enums.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -49,6 +50,7 @@ function FindMentor({ onBooked }) {
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [sent, setSent] = useState(false)
   const q = useDebounced(query.trim(), 300)
 
   // GET /api/mentors -> approved MentorProfile docs with user { _id, name, avatar }
@@ -56,21 +58,23 @@ function FindMentor({ onBooked }) {
     limit: 50, q: q || undefined, expertise: expertise === 'all' ? undefined : expertise,
   }).then((r) => r.data.map((p) => ({ ...p, _id: p.user?._id, name: p.user?.name }))), [q, expertise])
 
-  const open = (mentor, offering) => { setPick({ mentor, offering }); setForm({ agenda: '', date: '', time: '', mode: 'online' }); setError('') }
+  const open = (mentor, offering) => { setSent(false); setPick({ mentor, offering }); setForm({ agenda: '', date: '', time: '', mode: 'online' }); setError('') }
 
   const request = async () => {
+    if (saving || sent) return // a second click while sending (or after sending) does nothing
+    if (form.agenda.trim().length < 10) return setError('Add an agenda (at least 10 characters) so the mentor can prepare')
     if (!form.date || !form.time) return setError('Date and time are required')
     const scheduledAt = new Date(`${form.date}T${form.time}`)
     if (scheduledAt < new Date(Date.now() + 60 * 60 * 1000)) return setError('Book at least 1 hour in advance')
     setSaving(true)
     try {
       await post('/mentoring/sessions', {
-        mentor: pick.mentor._id, offering: pick.offering._id, agenda: form.agenda.trim() || undefined,
+        mentor: pick.mentor._id, offering: pick.offering._id, agenda: form.agenda.trim(),
         scheduledAt: scheduledAt.toISOString(), mode: form.mode,
       })
+      setSent(true)
       toast(`Request sent to ${pick.mentor.name}`)
-      setPick(null)
-      onBooked()
+      setTimeout(() => { setPick(null); onBooked() }, 1200)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -89,7 +93,9 @@ function FindMentor({ onBooked }) {
         <div className="grid gap-4 md:grid-cols-2">
           {list.map((m) => (
             <Card key={m._id} className="flex flex-col">
-              <div>
+              <div className="flex items-start gap-4">
+                <Avatar src={m.photo} name={m.name} size={72} />
+                <div className="min-w-0">
                 <p className="text-lg font-semibold text-ink">{m.name}</p>
                 <p className="text-sm text-ink-soft">{[m.designation, m.organization].filter(Boolean).join(', ')}{m.yearsOfExperience != null && ` · ${m.yearsOfExperience} yrs`}</p>
                 {safeUrl(m.linkedin) && (
@@ -97,6 +103,7 @@ function FindMentor({ onBooked }) {
                     LinkedIn <ExternalLink size={14} aria-hidden="true" />
                   </a>
                 )}
+                </div>
               </div>
               <p className="mt-3 text-sm text-ink">{m.bio}</p>
               <div className="mt-4 flex flex-wrap gap-1.5">
@@ -123,7 +130,7 @@ function FindMentor({ onBooked }) {
 
       <Drawer
         open={Boolean(pick)} title="Request a session" subtitle={pick && `with ${pick.mentor.name}`} onClose={() => setPick(null)}
-        footer={<><Button variant="ghost" onClick={() => setPick(null)}>Cancel</Button><Button onClick={request} disabled={saving}>{saving ? 'Sending...' : 'Send request'}</Button></>}
+        footer={<><Button variant="ghost" disabled={saving} onClick={() => setPick(null)}>{sent ? 'Close' : 'Cancel'}</Button><Button onClick={request} disabled={saving || sent}>{sent ? 'Sent' : saving ? 'Sending...' : 'Send request'}</Button></>}
       >
         {form && (
           <div className="grid gap-5">
@@ -133,7 +140,7 @@ function FindMentor({ onBooked }) {
               {pick.offering.description && <p className="mt-1 text-sm text-ink">{pick.offering.description}</p>}
               {pick.offering.price > 0 && <p className="mt-2 text-xs text-ink-soft">You pay only after the mentor confirms the time.</p>}
             </div>
-            <Field label="Agenda" htmlFor="sagenda" optional hint="What do you want to walk away with?">
+            <Field label="Agenda" htmlFor="sagenda" required hint="What do you want to cover and walk away with?">
               <Textarea id="sagenda" rows={3} value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} />
             </Field>
             <div className="grid grid-cols-2 gap-4">
@@ -203,9 +210,12 @@ function MySessions({ sessions, reload }) {
     <li key={s._id}>
       <button type="button" onClick={() => { setSelected(s); setRating(s.feedback?.rating || 0); setComment(''); setError('') }}
         className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left hover:bg-brand-soft/60">
-        <div>
+        <div className="flex items-center gap-3">
+          <Avatar src={s.mentorPhoto} name={s.mentor?.name} size={40} />
+          <div>
           <p className="text-sm font-medium text-ink">{s.topic}</p>
           <p className="text-xs text-ink-soft">{s.mentor?.name} · {formatDateTime(s.scheduledAt)} · {s.durationMinutes} min · {priceLabel(s.price)}</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {needs(s) && <Badge tone="warning">{needs(s)}</Badge>}
@@ -252,6 +262,10 @@ function MySessions({ sessions, reload }) {
       >
         {s && (
           <div className="grid gap-5">
+            <div className="flex items-center gap-4">
+              <Avatar src={s.mentorPhoto} name={s.mentor?.name} size={72} />
+              <div><p className="text-lg font-semibold text-ink">{s.mentor?.name}</p><p className="text-sm text-ink-soft">Your mentor</p></div>
+            </div>
             <dl className="grid gap-2">
               <Detail label="Status"><StatusPill status={s.status} /></Detail>
               <Detail label="When">{formatDateTime(s.scheduledAt)} · {relativeDays(s.scheduledAt)}</Detail>
