@@ -25,17 +25,9 @@
       }
     },
     {
-      "source": "/favicon.ico",
-      "destination": {
-        "service": "frontend",
-        "path": "/favicon.svg"
-      }
-    },
-    {
       "source": "/((?!.*\\.).*)",
       "destination": {
-        "service": "frontend",
-        "path": "/index.html"
+        "service": "backend"
       }
     },
     {

@@ -24,6 +24,7 @@ app.use('/uploads/investor-docs', (req, res) => res.status(404).json({ success: 
 app.use('/uploads', express.static(UPLOAD_ROOT, { maxAge: '7d' }));
 app.use('/api', routes);
 
+app.use(require('./middlewares/spaFallback.middleware'));
 app.use(notFound);
 app.use(errorHandler);
 
