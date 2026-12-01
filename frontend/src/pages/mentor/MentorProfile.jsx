@@ -106,7 +106,7 @@ function ProfileView({ profile, setProfile }) {
               <div>
               <p className="text-xl font-semibold text-ink">{user?.name}</p>
               <p className="text-sm text-ink-soft">{[profile.designation, profile.organization].filter(Boolean).join(', ')}{profile.yearsOfExperience !== '' && profile.yearsOfExperience != null && ` · ${profile.yearsOfExperience} years`}</p>
-              {!profile.photo && <p className="mt-1 text-sm font-medium text-red-600">Add a profile photo: founders cannot see you without one.</p>}
+              {!profile.photo && <p className="mt-1 text-sm font-medium text-red-600">A profile photo is required. Add one in Edit profile.</p>}
               </div>
             </div>
             <Badge tone={profile.isVerified ? 'success' : 'warning'}>{profile.isVerified ? 'Verified mentor' : 'Verification pending'}</Badge>

@@ -12,12 +12,47 @@
     }
   },
   "rewrites": [
-    { "source": "/uploads/(.*)", "destination": { "service": "backend" } },
-    { "source": "/api/(.*)", "destination": { "service": "backend" } },
-    { "source": "/(.*)", "destination": { "service": "frontend" } }
+    {
+      "source": "/uploads/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": {
+        "service": "frontend",
+        "path": "/favicon.svg"
+      }
+    },
+    {
+      "source": "/((?!.*\\.).*)",
+      "destination": {
+        "service": "frontend",
+        "path": "/index.html"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
   ],
   "crons": [
-    { "path": "/api/cron/campaigns", "schedule": "30 3 * * *" },
-    { "path": "/api/cron/alerts", "schedule": "30 3 * * 1" }
+    {
+      "path": "/api/cron/campaigns",
+      "schedule": "30 3 * * *"
+    },
+    {
+      "path": "/api/cron/alerts",
+      "schedule": "30 3 * * 1"
+    }
   ]
 }

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Suspense } from 'react'
+import PageLoading from '../components/PageLoading.jsx'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Building2, GraduationCap, Landmark, LogOut, Menu, ShieldCheck, X } from 'lucide-react'
 import Wordmark from '../components/Wordmark.jsx'
@@ -135,7 +137,7 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
         </header>
         <main className="mx-auto w-full max-w-[1800px] px-4 py-8 sm:px-6 lg:px-12 lg:pt-12 lg:pb-12">
           <ToastProvider>
-            <Outlet />
+            <Suspense fallback={<PageLoading />}><Outlet /></Suspense>
           </ToastProvider>
         </main>
       </div>

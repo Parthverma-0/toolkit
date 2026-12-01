@@ -1,85 +1,104 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AuthLayout from './layouts/AuthLayout.jsx'
 import DashboardLayout from './layouts/DashboardLayout.jsx'
-import Login from './pages/auth/Login.jsx'
-import Signup from './pages/auth/Signup.jsx'
-import IncubatorOnboarding from './pages/onboarding/IncubatorOnboarding.jsx'
-import MentorOnboarding from './pages/onboarding/MentorOnboarding.jsx'
-import StartupHome from './pages/startup/StartupHome.jsx'
-import Profile from './pages/startup/Profile.jsx'
-import Incubation from './pages/startup/Incubation.jsx'
-import Tools from './pages/startup/Tools.jsx'
-import ToolRun from './pages/startup/ToolRun.jsx'
-import ToolReport from './pages/startup/ToolReport.jsx'
-import Mentoring from './pages/startup/Mentoring.jsx'
-import Videos, { SeriesDetail, VideoDetail } from './pages/startup/Videos.jsx'
-import Investors from './pages/startup/Investors.jsx'
-import Grants from './pages/startup/Grants.jsx'
-import Events from './pages/startup/Events.jsx'
-import Cohorts, { CohortDetail } from './pages/incubator/Cohorts.jsx'
-import Startups, { StartupDetail } from './pages/incubator/Startups.jsx'
-import CrmDashboard from './pages/incubator/crm/Dashboard.jsx'
-import CrmCalendar from './pages/incubator/crm/Calendar.jsx'
-import CrmNotifications from './pages/incubator/crm/Notifications.jsx'
-import Portfolio from './pages/incubator/crm/Portfolio.jsx'
-import PortfolioDetail from './pages/incubator/crm/PortfolioDetail.jsx'
-import CrmOnboarding from './pages/incubator/crm/Onboarding.jsx'
-import Agreements from './pages/incubator/crm/Agreements.jsx'
-import CrmProgress from './pages/incubator/crm/Progress.jsx'
-import CrmReviews from './pages/incubator/crm/Reviews.jsx'
-import Schemes from './pages/incubator/crm/Schemes.jsx'
-import SchemeWorkspace from './pages/incubator/crm/SchemeWorkspace.jsx'
-import { Beneficiaries, Milestones } from './pages/incubator/crm/SchemeViews.jsx'
-import { Mentors, MentoringSessions, Partners } from './pages/incubator/crm/Network.jsx'
-import { Assets, Bookings, Seats, Spaces } from './pages/incubator/crm/Infrastructure.jsx'
-import Activities from './pages/incubator/crm/Activities.jsx'
-import { Budget, FinanceReports, GrantsReceived, StartupFunding } from './pages/incubator/crm/Finance.jsx'
-import Documents from './pages/incubator/crm/Documents.jsx'
-import { Communications, Compliance, Tasks } from './pages/incubator/crm/Operations.jsx'
-import CrmReports, { CustomReports } from './pages/incubator/crm/Reports.jsx'
-import CrmSettings from './pages/incubator/crm/Settings.jsx'
+const Login = lazy(() => import('./pages/auth/Login.jsx'))
+const Signup = lazy(() => import('./pages/auth/Signup.jsx'))
+const IncubatorOnboarding = lazy(() => import('./pages/onboarding/IncubatorOnboarding.jsx'))
+const MentorOnboarding = lazy(() => import('./pages/onboarding/MentorOnboarding.jsx'))
+const StartupHome = lazy(() => import('./pages/startup/StartupHome.jsx'))
+const Profile = lazy(() => import('./pages/startup/Profile.jsx'))
+const Incubation = lazy(() => import('./pages/startup/Incubation.jsx'))
+const Tools = lazy(() => import('./pages/startup/Tools.jsx'))
+const ToolRun = lazy(() => import('./pages/startup/ToolRun.jsx'))
+const ToolReport = lazy(() => import('./pages/startup/ToolReport.jsx'))
+const Mentoring = lazy(() => import('./pages/startup/Mentoring.jsx'))
+const Videos = lazy(() => import('./pages/startup/Videos.jsx'))
+const SeriesDetail = lazy(() => import('./pages/startup/Videos.jsx').then((m) => ({ default: m.SeriesDetail })))
+const VideoDetail = lazy(() => import('./pages/startup/Videos.jsx').then((m) => ({ default: m.VideoDetail })))
+const Investors = lazy(() => import('./pages/startup/Investors.jsx'))
+const Grants = lazy(() => import('./pages/startup/Grants.jsx'))
+const Events = lazy(() => import('./pages/startup/Events.jsx'))
+const Cohorts = lazy(() => import('./pages/incubator/Cohorts.jsx'))
+const CohortDetail = lazy(() => import('./pages/incubator/Cohorts.jsx').then((m) => ({ default: m.CohortDetail })))
+const Startups = lazy(() => import('./pages/incubator/Startups.jsx'))
+const StartupDetail = lazy(() => import('./pages/incubator/Startups.jsx').then((m) => ({ default: m.StartupDetail })))
+const CrmDashboard = lazy(() => import('./pages/incubator/crm/Dashboard.jsx'))
+const CrmCalendar = lazy(() => import('./pages/incubator/crm/Calendar.jsx'))
+const CrmNotifications = lazy(() => import('./pages/incubator/crm/Notifications.jsx'))
+const Portfolio = lazy(() => import('./pages/incubator/crm/Portfolio.jsx'))
+const PortfolioDetail = lazy(() => import('./pages/incubator/crm/PortfolioDetail.jsx'))
+const CrmOnboarding = lazy(() => import('./pages/incubator/crm/Onboarding.jsx'))
+const Agreements = lazy(() => import('./pages/incubator/crm/Agreements.jsx'))
+const CrmProgress = lazy(() => import('./pages/incubator/crm/Progress.jsx'))
+const CrmReviews = lazy(() => import('./pages/incubator/crm/Reviews.jsx'))
+const Schemes = lazy(() => import('./pages/incubator/crm/Schemes.jsx'))
+const SchemeWorkspace = lazy(() => import('./pages/incubator/crm/SchemeWorkspace.jsx'))
+const Beneficiaries = lazy(() => import('./pages/incubator/crm/SchemeViews.jsx').then((m) => ({ default: m.Beneficiaries })))
+const Milestones = lazy(() => import('./pages/incubator/crm/SchemeViews.jsx').then((m) => ({ default: m.Milestones })))
+const Mentors = lazy(() => import('./pages/incubator/crm/Network.jsx').then((m) => ({ default: m.Mentors })))
+const MentoringSessions = lazy(() => import('./pages/incubator/crm/Network.jsx').then((m) => ({ default: m.MentoringSessions })))
+const Partners = lazy(() => import('./pages/incubator/crm/Network.jsx').then((m) => ({ default: m.Partners })))
+const Assets = lazy(() => import('./pages/incubator/crm/Infrastructure.jsx').then((m) => ({ default: m.Assets })))
+const Bookings = lazy(() => import('./pages/incubator/crm/Infrastructure.jsx').then((m) => ({ default: m.Bookings })))
+const Seats = lazy(() => import('./pages/incubator/crm/Infrastructure.jsx').then((m) => ({ default: m.Seats })))
+const Spaces = lazy(() => import('./pages/incubator/crm/Infrastructure.jsx').then((m) => ({ default: m.Spaces })))
+const Activities = lazy(() => import('./pages/incubator/crm/Activities.jsx'))
+const Budget = lazy(() => import('./pages/incubator/crm/Finance.jsx').then((m) => ({ default: m.Budget })))
+const FinanceReports = lazy(() => import('./pages/incubator/crm/Finance.jsx').then((m) => ({ default: m.FinanceReports })))
+const GrantsReceived = lazy(() => import('./pages/incubator/crm/Finance.jsx').then((m) => ({ default: m.GrantsReceived })))
+const StartupFunding = lazy(() => import('./pages/incubator/crm/Finance.jsx').then((m) => ({ default: m.StartupFunding })))
+const Documents = lazy(() => import('./pages/incubator/crm/Documents.jsx'))
+const Communications = lazy(() => import('./pages/incubator/crm/Operations.jsx').then((m) => ({ default: m.Communications })))
+const Compliance = lazy(() => import('./pages/incubator/crm/Operations.jsx').then((m) => ({ default: m.Compliance })))
+const Tasks = lazy(() => import('./pages/incubator/crm/Operations.jsx').then((m) => ({ default: m.Tasks })))
+const CrmReports = lazy(() => import('./pages/incubator/crm/Reports.jsx'))
+const CustomReports = lazy(() => import('./pages/incubator/crm/Reports.jsx').then((m) => ({ default: m.CustomReports })))
+const CrmSettings = lazy(() => import('./pages/incubator/crm/Settings.jsx'))
 import { CrmProvider } from './components/crm/CrmContext.jsx'
-import StartupProgress from './pages/startup/Progress.jsx'
-import Funding from './pages/incubator/Funding.jsx'
-import Achievements from './pages/incubator/Achievements.jsx'
-import Campaigns from './pages/incubator/Campaigns.jsx'
-import IncubatorEvents from './pages/incubator/IncubatorEvents.jsx'
-import Reports from './pages/incubator/Reports.jsx'
-import Team from './pages/incubator/Team.jsx'
-import MentorHome from './pages/mentor/MentorHome.jsx'
-import MentorSessions from './pages/mentor/MentorSessions.jsx'
-import MentorVideos from './pages/mentor/MentorVideos.jsx'
-import MentorSeries from './pages/mentor/MentorSeries.jsx'
-import MentorEarnings from './pages/mentor/MentorEarnings.jsx'
-import MentorEvents from './pages/mentor/MentorEvents.jsx'
-import MentorProfile from './pages/mentor/MentorProfile.jsx'
-import InvestorOnboarding from './pages/onboarding/InvestorOnboarding.jsx'
-import InvestorHome from './pages/investor/InvestorHome.jsx'
-import Discover from './pages/investor/Discover.jsx'
-import Shortlist from './pages/investor/Shortlist.jsx'
-import Connections from './pages/investor/Connections.jsx'
-import Messages from './pages/investor/Messages.jsx'
-import Notifications from './pages/investor/Notifications.jsx'
-import InvestorProfile from './pages/investor/InvestorProfile.jsx'
-import InvestorSettings from './pages/investor/Settings.jsx'
-import AdminInvestors from './pages/admin/AdminInvestors.jsx'
-import AdminSupport from './pages/admin/AdminSupport.jsx'
-import AdminPayments from './pages/admin/AdminPayments.jsx'
-import AdminActivity from './pages/admin/AdminActivity.jsx'
-import Support from './pages/support/Support.jsx'
+const StartupProgress = lazy(() => import('./pages/startup/Progress.jsx'))
+const Funding = lazy(() => import('./pages/incubator/Funding.jsx'))
+const Achievements = lazy(() => import('./pages/incubator/Achievements.jsx'))
+const Campaigns = lazy(() => import('./pages/incubator/Campaigns.jsx'))
+const IncubatorEvents = lazy(() => import('./pages/incubator/IncubatorEvents.jsx'))
+const Reports = lazy(() => import('./pages/incubator/Reports.jsx'))
+const Team = lazy(() => import('./pages/incubator/Team.jsx'))
+const MentorHome = lazy(() => import('./pages/mentor/MentorHome.jsx'))
+const MentorSessions = lazy(() => import('./pages/mentor/MentorSessions.jsx'))
+const MentorVideos = lazy(() => import('./pages/mentor/MentorVideos.jsx'))
+const MentorSeries = lazy(() => import('./pages/mentor/MentorSeries.jsx'))
+const MentorEarnings = lazy(() => import('./pages/mentor/MentorEarnings.jsx'))
+const MentorEvents = lazy(() => import('./pages/mentor/MentorEvents.jsx'))
+const MentorProfile = lazy(() => import('./pages/mentor/MentorProfile.jsx'))
+const InvestorOnboarding = lazy(() => import('./pages/onboarding/InvestorOnboarding.jsx'))
+const InvestorHome = lazy(() => import('./pages/investor/InvestorHome.jsx'))
+const Discover = lazy(() => import('./pages/investor/Discover.jsx'))
+const Shortlist = lazy(() => import('./pages/investor/Shortlist.jsx'))
+const Connections = lazy(() => import('./pages/investor/Connections.jsx'))
+const Messages = lazy(() => import('./pages/investor/Messages.jsx'))
+const Notifications = lazy(() => import('./pages/investor/Notifications.jsx'))
+const InvestorProfile = lazy(() => import('./pages/investor/InvestorProfile.jsx'))
+const InvestorSettings = lazy(() => import('./pages/investor/Settings.jsx'))
+const AdminInvestors = lazy(() => import('./pages/admin/AdminInvestors.jsx'))
+const AdminSupport = lazy(() => import('./pages/admin/AdminSupport.jsx'))
+const AdminPayments = lazy(() => import('./pages/admin/AdminPayments.jsx'))
+const AdminActivity = lazy(() => import('./pages/admin/AdminActivity.jsx'))
+const Support = lazy(() => import('./pages/support/Support.jsx'))
 import ChatWidget from './components/support/ChatWidget.jsx'
-import AdminHome from './pages/admin/AdminHome.jsx'
-import AdminMentors from './pages/admin/AdminMentors.jsx'
-import AdminVideos from './pages/admin/AdminVideos.jsx'
+const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'))
+const AdminMentors = lazy(() => import('./pages/admin/AdminMentors.jsx'))
+const AdminVideos = lazy(() => import('./pages/admin/AdminVideos.jsx'))
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
 import { InvestorProvider } from './components/investor/InvestorContext.jsx'
 import { INCUBATOR_ENABLED } from './constants/features.js'
+import PageLoading from './components/PageLoading.jsx'
 import RequireAuth, { GuestOnly } from './components/RequireAuth.jsx'
 import { StartupProfileProvider } from './components/startup/StartupProfile.jsx'
 
 export default function App() {
   return (
     <>
+    <Suspense fallback={<PageLoading />}>
     <Routes>
       <Route path="/support" element={<Support />} />
       <Route element={<GuestOnly><AuthLayout /></GuestOnly>}>
@@ -227,6 +246,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
+    </Suspense>
     <ChatWidget />
     </>
   )

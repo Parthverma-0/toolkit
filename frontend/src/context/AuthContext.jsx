@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { get, onSessionExpired, post } from '../api/client.js'
+import { clearApiCache } from '../hooks/useApi.js'
 
 
 const AuthContext = createContext(null)
 
 // The help chat keeps its history per account in sessionStorage; forget all of it when a session ends
 const clearChatHistory = () => {
+  clearApiCache()
   try {
     Object.keys(sessionStorage).filter((k) => k.startsWith('toolkit-help-chat')).forEach((k) => sessionStorage.removeItem(k))
   } catch { /* storage unavailable */ }
@@ -39,6 +41,7 @@ export function AuthProvider({ children }) {
     const res = await post('/auth/google', { credential, intent, role })
     if (res.requiresRole) return { requiresRole: true }
     if (res.mfaRequired) return { mfaRequired: true, setup: res.mfaSetup, challenge: res.challenge }
+    clearApiCache()
     const next = { user: res.user, needsOnboarding: res.needsOnboarding }
     setSession(next)
     return next
@@ -47,6 +50,7 @@ export function AuthProvider({ children }) {
   // Admin second step. hold = true keeps the session unset until the recovery codes have been saved (applySession).
   const completeMfa = useCallback(async ({ challenge, code, recoveryCode, hold }) => {
     const res = await post('/auth/mfa/verify', { challenge, code, recoveryCode })
+    clearApiCache()
     const next = { user: res.user, needsOnboarding: false }
     if (!hold) setSession(next)
     return { session: next, recoveryCodes: res.recoveryCodes }
