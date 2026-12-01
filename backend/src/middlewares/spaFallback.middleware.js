@@ -13,6 +13,9 @@ const spaFallback = async (req, res, next) => {
       if (!response.ok) throw new Error(`index.html answered ${response.status}`);
       cached = { html: await response.text(), at: Date.now() };
     }
+    // The API's security headers (CSP, same-origin opener policy) would block Google sign-in on this page
+    ['Content-Security-Policy', 'Cross-Origin-Opener-Policy', 'Cross-Origin-Resource-Policy', 'Cross-Origin-Embedder-Policy', 'Origin-Agent-Cluster']
+      .forEach((h) => res.removeHeader(h));
     res.set('Cache-Control', 'public, max-age=0, must-revalidate').type('html').send(cached.html);
   } catch (err) {
     console.error(`[spa] could not load index.html: ${err.message}`);
