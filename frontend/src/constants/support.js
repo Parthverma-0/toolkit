@@ -221,22 +221,24 @@ const STOP = new Set(['the', 'a', 'an', 'to', 'do', 'i', 'my', 'is', 'are', 'how
 const words = (s) => s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w && !STOP.has(w))
 
 // Best matching answers for a typed question, most relevant first (empty when nothing fits).
-// Answers written for another audience are down-weighted rather than hidden.
+// Answers written for another role are never offered (signed-out visitors can see everything).
+// A single shared word is not enough: the question needs a solid match or we say we don't know.
 export function matchFaqs(text, audience = 'all', limit = 3) {
   const query = text.toLowerCase()
   const tokens = words(text)
   if (!tokens.length) return []
+  const need = tokens.length === 1 ? 2 : 4 // one exact word, or two words / a phrase
   return FAQS
+    .filter((f) => audience === 'all' || f.audience === 'all' || f.audience === audience)
     .map((f) => {
       const hay = words(`${f.q} ${f.keywords.join(' ')}`)
       let score = 0
       tokens.forEach((t) => { if (hay.includes(t)) score += 2; else if (t.length > 3 && hay.some((h) => h.startsWith(t.slice(0, 4)))) score += 1 })
       f.keywords.forEach((k) => { if (k.includes(' ') && query.includes(k)) score += 3 })
       if (f.audience === audience) score *= 1.4
-      else if (f.audience !== 'all') score *= 0.5
       return { f, score }
     })
-    .filter((x) => x.score >= 2)
+    .filter((x) => x.score >= need)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((x) => x.f)

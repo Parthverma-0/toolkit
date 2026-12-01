@@ -68,6 +68,8 @@ import AdminPayments from './pages/admin/AdminPayments.jsx'
 import AdminActivity from './pages/admin/AdminActivity.jsx'
 import Support from './pages/support/Support.jsx'
 import ChatWidget from './components/support/ChatWidget.jsx'
+import AdminHome from './pages/admin/AdminHome.jsx'
+import AdminMentors from './pages/admin/AdminMentors.jsx'
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
 import { InvestorProvider } from './components/investor/InvestorContext.jsx'
 import { INCUBATOR_ENABLED } from './constants/features.js'
@@ -103,6 +105,7 @@ export default function App() {
         <Route path="investors" element={<Investors />} />
         <Route path="grants" element={<Grants />} />
         <Route path="events" element={<Events />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<Profile />} />
         <Route path="progress" element={<StartupProgress />} />
         <Route path="*" element={<Navigate to="/startup" replace />} />
@@ -193,6 +196,7 @@ export default function App() {
         <Route path="series" element={<MentorSeries />} />
         <Route path="earnings" element={<MentorEarnings />} />
         <Route path="events" element={<MentorEvents />} />
+        <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<MentorProfile />} />
         <Route path="*" element={<Navigate to="/mentor" replace />} />
       </Route>
@@ -210,7 +214,9 @@ export default function App() {
       </Route>
 
       <Route path="/admin" element={<RequireAuth role="admin"><DashboardLayout nav={ADMIN_NAV} roleLabel="Admin" /></RequireAuth>}>
-        <Route index element={<AdminInvestors />} />
+        <Route index element={<AdminHome />} />
+        <Route path="investors" element={<AdminInvestors />} />
+        <Route path="mentors" element={<AdminMentors />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="support" element={<AdminSupport />} />

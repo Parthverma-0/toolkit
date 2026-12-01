@@ -4,8 +4,9 @@ const asyncHandler = require('../utils/asyncHandler');
 const { pick } = require('../utils/object');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { toPublicUrl, removeFile } = require('../services/storage.service');
+const { alertAdmins } = require('../services/adminAlert.service');
 
-const PROFILE_FIELDS = ['designation', 'organization', 'bio', 'yearsOfExperience', 'expertise', 'sectors', 'linkedin', 'website', 'availability'];
+const PROFILE_FIELDS = ['designation', 'organization', 'bio', 'yearsOfExperience', 'expertise', 'sectors', 'linkedin', 'website', 'availability', 'offerings'];
 const PUBLIC_USER_FIELDS = 'name avatar';
 
 // GET /api/mentors/me/profile
@@ -32,6 +33,19 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
   ).populate('user', PUBLIC_USER_FIELDS);
 
   if (photo && existing?.photo) await removeFile(existing.photo);
+
+  // First time this mentor saves a profile: ask the admins to review it
+  if (!existing) {
+    alertAdmins({
+      title: `Mentor waiting for approval: ${req.user.name}`,
+      lines: [
+        `${req.user.name} (${req.user.email}) has applied as a mentor and is waiting for your approval.`,
+        [profile.designation, profile.organization].filter(Boolean).join(', '),
+        profile.linkedin ? `LinkedIn: ${profile.linkedin}` : '',
+      ].filter(Boolean),
+      link: '/admin/mentors',
+    });
+  }
   res.json({ success: true, data: profile });
 });
 
@@ -44,14 +58,15 @@ const listMentors = asyncHandler(async (req, res) => {
   if (q) userFilter.name = { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
   const userIds = await User.find(userFilter).distinct('_id');
 
-  const filter = { user: { $in: userIds } };
+  // Only approved mentors who have something to book appear to founders
+  const filter = { user: { $in: userIds }, isVerified: true, availability: { $exists: true, $not: { $size: 0 } }, 'offerings.active': true };
   if (expertise) filter.expertise = expertise;
   if (sector) filter.sectors = sector;
 
   const [items, total] = await Promise.all([
     MentorProfile.find(filter)
       .populate('user', PUBLIC_USER_FIELDS)
-      .sort({ isVerified: -1, yearsOfExperience: -1 })
+      .sort({ yearsOfExperience: -1 })
       .skip(pagination.skip)
       .limit(pagination.limit),
     MentorProfile.countDocuments(filter),
@@ -66,10 +81,12 @@ const getMentor = asyncHandler(async (req, res) => {
   if (!user) throw ApiError.notFound('Mentor not found');
 
   const [profile, publishedVideos] = await Promise.all([
-    MentorProfile.findOne({ user: user._id }),
+    MentorProfile.findOne({ user: user._id, isVerified: true }),
     Video.countDocuments({ mentor: user._id, status: 'published' }),
   ]);
 
+  if (!profile) throw ApiError.notFound('Mentor not found');
+  profile.offerings = profile.offerings.filter((o) => o.active);
   res.json({ success: true, data: { user, profile, stats: { publishedVideos } } });
 });
 

@@ -73,7 +73,7 @@ export default function Dashboard() {
                 {d.kpis.map((k) => (
                   <button key={k.key} type="button" onClick={() => setKpi(k)}
                     className="rounded-xl border border-line bg-white p-4 text-left shadow-[0_4px_16px_-6px_rgba(15,23,42,0.08)] transition hover:border-glow focus-visible:outline-2 focus-visible:outline-brand">
-                    <p className="font-display text-[28px] leading-tight font-bold tracking-tight text-ink">{display(k)}</p>
+                    <p className="font-display text-2xl leading-tight sm:text-[28px] font-bold tracking-tight text-ink">{display(k)}</p>
                     <p className="mt-1 text-sm leading-snug text-ink-soft">{k.label}</p>
                   </button>
                 ))}

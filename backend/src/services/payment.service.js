@@ -1,7 +1,7 @@
 // Orders, confirmation and fulfilment for everything sold on Startup Toolkit:
 // AI tool reports (Rs 200 each) and mentor videos / series (platform keeps 20%).
 const {
-  Payment, Purchase, Video, VideoSeries, Startup, Event, EventRegistration, User,
+  Payment, Purchase, Video, VideoSeries, Startup, Event, EventRegistration, User, MentoringSession,
 } = require('../models');
 const events = require('./event.service');
 const mongoose = require('mongoose');
@@ -132,6 +132,71 @@ async function startEventPayment({ user, eventId }) {
   });
 }
 
+// ---- mentoring sessions --------------------------------------------------------------------
+
+async function startSessionPayment({ user, sessionId }) {
+  const session = await MentoringSession.findById(sessionId);
+  if (!session || !user.startup?.equals(session.startup)) throw ApiError.notFound('Session not found');
+  if (session.status !== 'confirmed' || session.paymentStatus !== 'pending') {
+    throw ApiError.badRequest('This session is not waiting for payment');
+  }
+  if (session.scheduledAt < new Date()) throw ApiError.badRequest('This session time has already passed');
+  return startPayment({
+    user, purpose: 'session', amount: session.price, description: `${session.topic} (mentoring session)`, meta: { session: session._id },
+  });
+}
+
+// Paid session -> Purchase (mentor earns 80%) + session marked paid. Idempotent.
+async function fulfilSession(payment) {
+  const already = await Purchase.findOne({ payment: payment._id });
+  if (already) return already;
+  const session = await MentoringSession.findById(payment.meta.session);
+  if (!session) {
+    console.error('[payment] paid session no longer exists, refund needed', payment._id);
+    return null;
+  }
+  if (session.status !== 'confirmed') {
+    // Cancelled while the payment was in flight: flag it so the admin refunds it
+    session.paymentStatus = 'refund_due';
+    session.payment = payment._id;
+    await session.save();
+    return null;
+  }
+  let purchase;
+  try {
+    purchase = await Purchase.create({
+      buyer: payment.user,
+      startup: session.startup,
+      kind: 'session',
+      session: session._id,
+      mentor: session.mentor,
+      title: session.topic,
+      amount: payment.amount,
+      payment: payment._id,
+      ...splitAmount(payment.amount),
+    });
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+    return Purchase.findOne({ payment: payment._id });
+  }
+  session.paymentStatus = 'paid';
+  session.payment = payment._id;
+  await session.save();
+  const mentoring = require('./mentoring.service'); // lazy: mentoring.service does not depend on payments
+  const [mentor, contact] = await Promise.all([mentoring.mentorContact(session), mentoring.startupContact(session)]);
+  await mentoring.tell(mentor.id, mentor.email, {
+    title: `Session paid: ${session.topic}`,
+    lines: [`${contact.name} paid ${mentoring.money(payment.amount)} for the session on ${mentoring.when(session.scheduledAt)}.`],
+    link: mentoring.SESSIONS_LINK.mentor,
+  });
+  await mentoring.tell(contact.id, contact.email, {
+    title: `Payment received: ${session.topic}`,
+    lines: ['Your session is confirmed. Open the Mentoring page for the meeting details.'],
+    link: mentoring.SESSIONS_LINK.startup,
+  });
+  return purchase;
+}
+
 // ---- confirmation ---------------------------------------------------------------------------
 
 // Paid ticket -> registration + Purchase (organiser earns 90%, platform keeps 10%). Idempotent like fulfil().
@@ -176,6 +241,7 @@ async function fulfilEvent(payment) {
 async function fulfil(payment) {
   if (payment.purpose === 'tool_report') return null;
   if (payment.purpose === 'event') return fulfilEvent(payment);
+  if (payment.purpose === 'session') return fulfilSession(payment);
   const isSeries = payment.purpose === 'series';
   const item = isSeries ? await VideoSeries.findById(payment.meta.series) : await Video.findById(payment.meta.video);
   if (!item) {
@@ -238,6 +304,6 @@ async function handleWebhook(event) {
 
 module.exports = {
   splitAmount, startToolPayment, claimToolPayment, releaseToolPayment,
-  startVideoPayment, startSeriesPayment, startEventPayment, hasVideoAccess, accessibleVideoIds,
+  startVideoPayment, startSeriesPayment, startEventPayment, startSessionPayment, hasVideoAccess, accessibleVideoIds,
   confirmCheckout, handleWebhook,
 };

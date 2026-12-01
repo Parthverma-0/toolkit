@@ -12,6 +12,7 @@ module.exports = {
   Purchase: require('./Purchase'),
   Payment: require('./Payment'),
   Payout: require('./Payout'),
+  AdminAction: require('./AdminAction'),
   MentoringSession: require('./MentoringSession'),
 
   // Startup

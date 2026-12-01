@@ -21,6 +21,7 @@ router.post('/tool-orders', paymentLimiter, requireCompleteProfile, body('toolTy
 router.post('/video-orders', paymentLimiter, requireCompleteProfile, body('videoId').isMongoId(), validate, payment.createVideoOrder);
 router.post('/series-orders', paymentLimiter, requireCompleteProfile, body('seriesId').isMongoId(), validate, payment.createSeriesOrder);
 router.post('/event-orders', paymentLimiter, requireCompleteProfile, body('eventId').isMongoId(), validate, payment.createEventOrder);
+router.post('/session-orders', paymentLimiter, requireCompleteProfile, body('sessionId').isMongoId(), validate, payment.createSessionOrder);
 router.post(
   '/verify',
   body('razorpay_order_id').isString().notEmpty(),

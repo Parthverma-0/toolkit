@@ -19,6 +19,8 @@ const supportTicketSchema = new mongoose.Schema(
     page: { type: String, maxlength: 300 },
     status: { type: String, enum: TICKET_STATUSES, default: 'open' },
     adminNote: { type: String, maxlength: 2000 },
+    // Answers emailed to the person from the admin panel
+    replies: [{ body: { type: String, maxlength: 4000 }, by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, at: { type: Date, default: Date.now }, emailed: Boolean }],
     resolvedAt: Date,
   },
   { timestamps: true }

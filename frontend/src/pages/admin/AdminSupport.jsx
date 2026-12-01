@@ -18,12 +18,13 @@ function TicketDrawer({ ticket, onClose, onSaved }) {
   const toast = useToast()
   const [status, setStatus] = useState(ticket.status)
   const [note, setNote] = useState(ticket.adminNote || '')
+  const [reply, setReply] = useState('')
   const [saving, setSaving] = useState(false)
   const save = async () => {
     setSaving(true)
     try {
-      await patch(`/support/tickets/${ticket._id}`, { status, adminNote: note })
-      toast('Ticket updated')
+      await patch(`/support/tickets/${ticket._id}`, { status, adminNote: note, reply: reply.trim() || undefined })
+      toast(reply.trim() ? 'Reply emailed and ticket updated' : 'Ticket updated')
       onSaved()
       onClose()
     } catch (err) {
@@ -34,7 +35,7 @@ function TicketDrawer({ ticket, onClose, onSaved }) {
   }
   return (
     <Drawer open title={ticket.subject || 'Support message'} subtitle={formatDateTime(ticket.createdAt)} onClose={onClose}
-      footer={<Button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save'}</Button>}>
+      footer={<Button onClick={save} disabled={saving}>{saving ? 'Saving...' : reply.trim() ? 'Send reply and save' : 'Save'}</Button>}>
       <dl className="space-y-3">
         <Detail label="From">{ticket.name}</Detail>
         <Detail label="Email"><a className="text-brand underline" href={`mailto:${ticket.email}?subject=${encodeURIComponent(`Re: ${ticket.subject || 'your Startup Toolkit support message'}`)}`}>{ticket.email}</a></Detail>
@@ -43,7 +44,15 @@ function TicketDrawer({ ticket, onClose, onSaved }) {
         <Detail label="Sent from">{ticket.source === 'chat' ? 'Help chat' : 'Support page'}{ticket.page ? ` (${ticket.page})` : ''}</Detail>
       </dl>
       <p className="mt-5 rounded-xl bg-canvas/60 p-4 text-base whitespace-pre-wrap text-ink">{ticket.message}</p>
+      {(ticket.replies ?? []).map((r, i) => (
+        <p key={i} className="mt-3 rounded-xl border border-brand/30 bg-brand-soft/40 p-4 text-base whitespace-pre-wrap text-ink">
+          <span className="mb-1 block text-xs text-ink-soft">Reply sent {formatDateTime(r.at)}{r.emailed === false ? ' (email failed)' : ''}</span>{r.body}
+        </p>
+      ))}
       <div className="mt-6 space-y-4">
+        <Field label="Reply by email" htmlFor="t-reply" optional hint={`Sent to ${ticket.email}${ticket.user ? ' and shown as a notification in their account' : ''}.`}>
+          <Textarea id="t-reply" rows={5} value={reply} maxLength={4000} onChange={(e) => setReply(e.target.value)} />
+        </Field>
         <Field label="Status" htmlFor="t-status"><Select id="t-status" value={status} onChange={(e) => setStatus(e.target.value)} options={STATUSES} /></Field>
         <Field label="Internal note" htmlFor="t-note" optional hint="Only admins see this."><Textarea id="t-note" rows={4} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
       </div>

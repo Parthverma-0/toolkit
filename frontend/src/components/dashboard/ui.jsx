@@ -6,7 +6,7 @@ import { humanize } from '../../utils/format.js'
 /* ---------- Page header ---------- */
 export function PageHeader({ title, subtitle, action }) {
   return (
-    <header className="mb-11 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4 sm:mb-11">
       <div>
         <span aria-hidden="true" className="mb-4 block h-1 w-[47px] rounded-full bg-brand" />
         <h1 className="font-display text-4xl leading-[1.1] font-extrabold tracking-[-0.03em] text-ink sm:text-[44px]">{title}</h1>
@@ -132,7 +132,7 @@ const STATUS_TONE = {
   requested: 'brand', submitted: 'brand', in_review: 'brand', under_review: 'brand', meeting_scheduled: 'brand',
   in_discussion: 'brand', shortlisted: 'brand', in_progress: 'brand', registration_open: 'brand', ongoing: 'brand',
   // waiting
-  draft: 'neutral', pending: 'warning', upcoming: 'warning', waitlisted: 'warning',
+  draft: 'neutral', pending: 'warning', proposed: 'warning', refund_due: 'danger', refunded: 'neutral', paid: 'success', upcoming: 'warning', waitlisted: 'warning',
   // negative
   rejected: 'danger', declined: 'danger', cancelled: 'danger', withdrawn: 'neutral', closed: 'neutral', missed: 'danger',
   // incubator CRM

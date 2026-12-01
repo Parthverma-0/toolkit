@@ -4,7 +4,9 @@ import { Chips, Detail, Drawer, PageHeader, SearchInput, Tabs, Button } from '..
 import Async from '../../components/dashboard/Async.jsx'
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
-import { get } from '../../api/client.js'
+import { Field, TextInput } from '../../components/ui/Field.jsx'
+import { useToast } from '../../components/dashboard/ui.jsx'
+import { del, errorMessage, get, patch } from '../../api/client.js'
 import { TOOLS } from '../../constants/tools.js'
 import { formatDate, formatDateTime, formatINR, humanize } from '../../utils/format.js'
 
@@ -20,19 +22,20 @@ export default function AdminActivity() {
   const [tab, setTab] = useState('overview')
   const [openUser, setOpenUser] = useState(null)
   const [openTool, setOpenTool] = useState(null)
+  const [version, setVersion] = useState(0) // bumps after a suspend / delete so the list refreshes
   return (
     <div>
-      <PageHeader title="Activity" subtitle="What startups, mentors and investors do on Startup Toolkit: tool usage, payments, sessions and connections." />
+      <PageHeader title="Users and activity" subtitle="Everything each user did on Startup Toolkit, with the power to suspend or delete any account." />
       <Tabs
         tabs={[{ id: 'overview', label: 'Overview' }, { id: 'users', label: 'Users' }, { id: 'tools', label: 'Tools' }, { id: 'payments', label: 'Payments' }]}
         value={tab}
         onChange={setTab}
       />
       {tab === 'overview' && <Overview onTool={(t) => { setOpenTool(t); setTab('tools') }} />}
-      {tab === 'users' && <Users onOpen={setOpenUser} />}
+      {tab === 'users' && <Users key={version} onOpen={setOpenUser} />}
       {tab === 'tools' && <Tools initial={openTool} onOpenUser={setOpenUser} />}
       {tab === 'payments' && <Payments onOpenUser={setOpenUser} />}
-      <UserDrawer id={openUser} onClose={() => setOpenUser(null)} />
+      <UserDrawer id={openUser} onClose={() => setOpenUser(null)} onChanged={() => setVersion((v) => v + 1)} />
     </div>
   )
 }
@@ -127,7 +130,7 @@ function Users({ onOpen }) {
                   <li key={u._id}>
                     <button type="button" onClick={() => onOpen(u._id)} className="flex w-full flex-wrap items-center justify-between gap-3 py-3.5 text-left hover:bg-brand-soft/60">
                       <div className="min-w-0">
-                        <p className="font-medium text-ink">{u.stats?.startup?.name || u.name} <Badge>{humanize(u.role)}</Badge></p>
+                        <p className="font-medium text-ink">{u.stats?.startup?.name || u.name} <Badge>{humanize(u.role)}</Badge> {u.status !== 'active' && <Badge tone="danger">{humanize(u.status)}</Badge>}</p>
                         <p className="text-sm text-ink-soft">{u.email}</p>
                         <p className="mt-0.5 text-sm text-ink-soft">{statsLine(u)}</p>
                       </div>
@@ -220,9 +223,133 @@ function Payments({ onOpenUser }) {
   )
 }
 
-const KIND_LABEL = { tool: 'Tool', payment: 'Payment', session: 'Session', investor: 'Investor', grant: 'Grant', event: 'Event', purchase: 'Purchase', video: 'Video', sale: 'Sale', shortlist: 'Shortlist', login: 'Sign-in', signup: 'Sign-up' }
+const KIND_LABEL = { support: 'Support', admin: 'Admin', tool: 'Tool', payment: 'Payment', session: 'Session', investor: 'Investor', grant: 'Grant', event: 'Event', purchase: 'Purchase', video: 'Video', sale: 'Sale', shortlist: 'Shortlist', login: 'Sign-in', signup: 'Sign-up' }
 
-function UserDrawer({ id, onClose }) {
+// Suspend / reactivate / permanently delete, each recorded in the admin audit trail
+function AccountControls({ data, onChanged, onDeleted }) {
+  const toast = useToast()
+  const { user } = data
+  const [mode, setMode] = useState(null) // 'suspend' | 'delete'
+  const [reason, setReason] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (user.role === 'admin') return null
+  const suspended = user.status === 'suspended'
+
+  const run = async (fn, message, done) => {
+    setBusy(true)
+    setError('')
+    try {
+      await fn()
+      toast(message)
+      setMode(null)
+      setReason('')
+      setConfirm('')
+      done()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-line p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-ink">Account: <Badge tone={suspended ? 'danger' : 'success'}>{humanize(user.status)}</Badge></p>
+        {!mode && (
+          <div className="flex gap-2">
+            {suspended
+              ? <Button size="sm" variant="secondary" onClick={() => run(() => patch(`/admin/users/${user._id}/status`, { status: 'active' }), 'Account reactivated', onChanged)}>Reactivate</Button>
+              : <Button size="sm" variant="secondary" onClick={() => setMode('suspend')}>Suspend</Button>}
+            <Button size="sm" variant="danger" onClick={() => setMode('delete')}>Delete account</Button>
+          </div>
+        )}
+      </div>
+      {suspended && user.suspension?.reason && <p className="mt-2 text-sm text-ink-soft">Reason: {user.suspension.reason}</p>}
+      {mode === 'suspend' && (
+        <div className="mt-4 grid gap-3">
+          <p className="text-sm text-ink-soft">They are signed out everywhere and cannot sign in. They get an email with the reason.</p>
+          <Field label="Reason" htmlFor="sus-r" optional><TextInput id="sus-r" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button>
+            <Button size="sm" variant="danger" disabled={busy} onClick={() => run(() => patch(`/admin/users/${user._id}/status`, { status: 'suspended', reason: reason.trim() || undefined }), 'Account suspended', onChanged)}>Suspend account</Button>
+          </div>
+        </div>
+      )}
+      {mode === 'delete' && (
+        <div className="mt-4 grid gap-3">
+          <p className="text-sm text-red-700">This permanently deletes the account and its profile, reports, sessions, videos and connections. Payments and payouts are kept for accounting. It cannot be undone.</p>
+          <Field label={`Type ${user.email} to confirm`} htmlFor="del-c"><TextInput id="del-c" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
+          <div className="flex justify-end gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button>
+            <Button size="sm" variant="danger" disabled={busy || confirm.trim().toLowerCase() !== user.email}
+              onClick={() => run(() => del(`/admin/users/${user._id}`, { data: { confirmEmail: confirm.trim() } }), 'Account deleted', onDeleted)}>Delete permanently</Button>
+          </div>
+        </div>
+      )}
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+    </div>
+  )
+}
+
+// Generic read-only view of a stored document: nested objects and lists, dates formatted, ids and empty values hidden
+const SKIP = new Set(['_id', 'id', '__v', 'user', 'owner', 'startup', 'password', 'createdAt', 'updatedAt'])
+const isDateString = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)
+const label = (k) => humanize(k.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase())
+const empty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0) || (typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 0)
+
+function Value({ v }) {
+  if (typeof v === 'boolean') return <>{v ? 'Yes' : 'No'}</>
+  if (isDateString(v)) return <>{formatDateTime(v)}</>
+  if (typeof v === 'string' && /^https?:\/\//i.test(v)) return <a href={v} target="_blank" rel="noreferrer" className="text-brand hover:underline">{v}</a>
+  if (Array.isArray(v)) {
+    if (v.every((x) => typeof x !== 'object')) return <>{v.map((x) => (typeof x === 'string' ? humanize(x) : String(x))).join(', ')}</>
+    return <div className="grid gap-2">{v.map((x, i) => <div key={i} className="rounded-lg border border-line p-3"><Fields data={x} /></div>)}</div>
+  }
+  if (typeof v === 'object') return <Fields data={v} />
+  return <>{typeof v === 'string' && v.length < 40 && /^[a-z_]+$/.test(v) ? humanize(v) : String(v)}</>
+}
+
+function Fields({ data }) {
+  const rows = Object.entries(data).filter(([k, v]) => !SKIP.has(k) && !empty(v))
+  if (!rows.length) return <p className="text-sm text-ink-soft">Nothing added.</p>
+  return (
+    <dl className="grid gap-1.5">
+      {rows.map(([k, v]) => (
+        <div key={k} className="grid gap-0.5 text-sm sm:grid-cols-[190px_1fr] sm:gap-3">
+          <dt className="text-ink-soft">{label(k)}</dt>
+          <dd className="min-w-0 break-words text-ink"><Value v={v} /></dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function ProfileSections({ data }) {
+  const { user, profile } = data
+  const account = { name: user.name, email: user.email, phone: user.phone, emailVerified: user.isEmailVerified, phoneVerified: user.isPhoneVerified, role: user.role, status: user.status, joined: user.createdAt, lastSignIn: user.lastLoginAt, incubatorRole: user.incubatorRole, signedUpVia: user.acquisition?.source }
+  const sections = [
+    ['Account', account],
+    ['Startup profile', profile.startup],
+    ['Founders', profile.founders?.length ? profile.founders : null],
+    ['Mentor profile', profile.mentor],
+    ['Investor profile', profile.investor],
+  ].filter(([, v]) => v)
+  return (
+    <div className="grid gap-4">
+      {sections.map(([title, v], i) => (
+        <details key={title} open={i < 2} className="rounded-xl border border-line p-4">
+          <summary className="cursor-pointer text-sm font-semibold text-ink">{title}</summary>
+          <div className="mt-3">{Array.isArray(v) ? <Value v={v} /> : <Fields data={v} />}</div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+function UserDrawer({ id, onClose, onChanged }) {
   const state = useApi(() => (id ? get(`${BASE}/users/${id}`).then((r) => r.data) : Promise.resolve(null)), [id])
   const d = state.data
   return (
@@ -231,6 +358,8 @@ function UserDrawer({ id, onClose }) {
         <Async state={state}>
           {(data) => data && (
             <div className="grid gap-6">
+              <AccountControls data={data} onChanged={() => { state.reload(); onChanged() }} onDeleted={() => { onChanged(); onClose() }} />
+              <ProfileSections data={data} />
               <dl className="grid gap-2">
                 <Detail label="Joined">{formatDate(data.user.createdAt)}</Detail>
                 <Detail label="Last sign-in">{data.user.lastLoginAt ? formatDateTime(data.user.lastLoginAt) : 'Never'}</Detail>
@@ -238,6 +367,7 @@ function UserDrawer({ id, onClose }) {
                 {data.startup && <Detail label="Startup">{[data.startup.name, humanize(data.startup.sector), humanize(data.startup.stage)].filter(Boolean).join(' · ')}</Detail>}
                 <Detail label="Total paid">{money(data.totals.paid)} ({data.totals.payments} payments)</Detail>
                 <Detail label="Reports generated">{data.totals.reports}</Detail>
+                <Detail label="Notifications received">{data.notifications}</Detail>
               </dl>
               {Object.keys(data.totals.toolsByType).length > 0 && (
                 <div>

@@ -5,12 +5,13 @@ import ContactForm from './ContactForm.jsx'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { STARTERS, faqById, matchFaqs } from '../../constants/support.js'
 
-const STORE = 'toolkit-help-chat'
-const readStore = () => {
-  try { return JSON.parse(sessionStorage.getItem(STORE)) || null } catch { return null }
+// One history per signed-in account (and one for signed-out visitors), never shared between users
+const storeKey = (user) => `toolkit-help-chat:${user?.id ?? 'guest'}`
+const readStore = (key) => {
+  try { return JSON.parse(sessionStorage.getItem(key)) || null } catch { return null }
 }
-const writeStore = (value) => {
-  try { sessionStorage.setItem(STORE, JSON.stringify(value)) } catch { /* storage unavailable: chat still works */ }
+const writeStore = (key, value) => {
+  try { sessionStorage.setItem(key, JSON.stringify(value)) } catch { /* storage unavailable: chat still works */ }
 }
 
 const GREETING = 'Hi, I am the Startup Toolkit help assistant. Ask me anything about using Startup Toolkit, or pick a question below.'
@@ -19,16 +20,22 @@ const GREETING = 'Hi, I am the Startup Toolkit help assistant. Ask me anything a
 // and free; anything it cannot answer can be sent to the team from inside the chat.
 export default function ChatWidget() {
   const { user } = useAuth()
+  if (user?.role === 'admin') return null // admins use the admin panel, not the help chat
+  return <ChatPanel key={user?.id ?? 'guest'} user={user} />
+}
+
+function ChatPanel({ user }) {
+  const key = storeKey(user)
   const audience = user?.role && user.role !== 'admin' ? user.role : 'all'
   const [open, setOpen] = useState(false)
-  const [messages, setMessages] = useState(() => readStore()?.messages || [{ from: 'bot', text: GREETING }])
+  const [messages, setMessages] = useState(() => readStore(key)?.messages || [{ from: 'bot', text: GREETING }])
   const [showForm, setShowForm] = useState(false)
   const [draft, setDraft] = useState('')
   const [lastQuestion, setLastQuestion] = useState('')
   const endRef = useRef(null)
   const inputRef = useRef(null)
 
-  useEffect(() => { writeStore({ messages: messages.slice(-40) }) }, [messages])
+  useEffect(() => { writeStore(key, { messages: messages.slice(-40) }) }, [key, messages])
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }) }, [messages, showForm, open])
   useEffect(() => { if (open) inputRef.current?.focus() }, [open])
   useEffect(() => {

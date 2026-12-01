@@ -14,30 +14,69 @@
   --color-ink: #0b1220;
   --color-ink-soft: #3d4555;
 
-  /* Larger type scale: the default 12/14px sizes read too small on desktop */
-  --text-xs: 0.875rem;
+  /* Type scale. These are the PHONE sizes; the larger desktop scale is applied from 640px up (see below). */
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.35;
-  --text-sm: 1rem;
+  --text-sm: 0.9375rem;
   --text-sm--line-height: 1.45;
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.55;
-  --text-lg: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.125rem;
   --text-lg--line-height: 1.4;
-  --text-xl: 1.375rem;
+  --text-xl: 1.25rem;
   --text-xl--line-height: 1.35;
-  --text-2xl: 1.625rem;
+  --text-2xl: 1.4375rem;
   --text-2xl--line-height: 1.3;
-  --text-3xl: 2rem;
+  --text-3xl: 1.75rem;
   --text-3xl--line-height: 1.2;
+  --text-4xl: 1.875rem;
+  --text-4xl--line-height: 1.15;
+  --text-5xl: 2.5rem;
+  --text-5xl--line-height: 1.1;
 
   --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+/* Larger type on tablets and desktops: the default 12/14px sizes read too small there */
+@media (min-width: 640px) {
+  :root {
+    --text-xs: 0.875rem;
+    --text-sm: 1rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.375rem;
+    --text-2xl: 1.625rem;
+    --text-3xl: 2rem;
+    --text-4xl: 2.25rem;
+    --text-5xl: 3rem;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 html,
 body,
 #root {
   min-height: 100%;
+}
+
+/* Wide tables scroll sideways inside their card instead of pushing the page wider than the phone */
+main table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+main {
+  min-width: 0;
+}
+
+img,
+video {
+  max-width: 100%;
 }
 
 body {

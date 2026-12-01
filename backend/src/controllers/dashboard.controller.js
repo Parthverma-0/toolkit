@@ -34,7 +34,7 @@ const getStartupDashboard = asyncHandler(async (req, res) => {
     startup ? MentoringSession.findOne({ startup: startup._id, status: 'confirmed', scheduledAt: { $gte: now } })
       .sort({ scheduledAt: 1 })
       .populate('mentor', 'name avatar') : none(null),
-    startup ? MentoringSession.countDocuments({ startup: startup._id, status: { $in: ['requested', 'confirmed'] }, scheduledAt: { $gte: now } }) : none(0),
+    startup ? MentoringSession.countDocuments({ startup: startup._id, status: { $in: ['requested', 'proposed', 'confirmed'] }, scheduledAt: { $gte: now } }) : none(0),
     Grant.countDocuments(grantFilter),
     startup ? countBy(GrantApplication, { startup: startup._id }) : none({}),
     startup ? countBy(InvestorConnection, { startup: startup._id }) : none({}),

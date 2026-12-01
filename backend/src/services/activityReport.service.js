@@ -38,7 +38,7 @@ async function buildActivityReport(startup, user) {
   return {
     startup: { name: startup.name, sector: startup.sector, stage: startup.stage, incubated: Boolean(startup.incubator) },
     generatedAt: new Date(),
-    sessions: { total: total(sessions), completed: sessions.completed || 0, upcoming: sum(sessions, ['requested', 'confirmed']) },
+    sessions: { total: total(sessions), completed: sessions.completed || 0, upcoming: sum(sessions, ['requested', 'proposed', 'confirmed']) },
     reports: { total: tools.completed || 0, byTool: toolTypes },
     investors: {
       connected: (network.accepted || 0) + (directory.in_discussion || 0) + (directory.meeting_scheduled || 0) + (directory.invested || 0),

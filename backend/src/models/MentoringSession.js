@@ -15,7 +15,7 @@ const mentoringSessionSchema = new mongoose.Schema(
     location: String,
     status: {
       type: String,
-      enum: ['requested', 'confirmed', 'completed', 'cancelled', 'rejected'],
+      enum: ['requested', 'proposed', 'confirmed', 'completed', 'cancelled', 'rejected'],
       default: 'requested',
     },
     cancellation: {
@@ -23,6 +23,13 @@ const mentoringSessionSchema = new mongoose.Schema(
       reason: String,
       at: Date,
     },
+    // Snapshot of the offering booked, so later price edits never change an existing session
+    offering: { type: mongoose.Schema.Types.ObjectId },
+    price: { type: Number, default: 0, min: 0 },
+    paymentStatus: { type: String, enum: ['none', 'pending', 'paid', 'refund_due', 'refunded'], default: 'none' },
+    payment: { type: mongoose.Schema.Types.ObjectId, ref: 'Payment' },
+    // Mentor counter-proposal of another time (status proposed); the startup accepts or declines
+    proposal: { note: String, previousScheduledAt: Date, at: Date },
     mentorNotes: String,
     feedback: {
       rating: { type: Number, min: 1, max: 5 },

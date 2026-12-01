@@ -1,10 +1,12 @@
 // Mounted at /api/admin/payments (admin login is applied by the parent admin router)
 const router = require('express').Router();
-const { body, query } = require('express-validator');
+const { body, param, query } = require('express-validator');
 const earnings = require('../controllers/earnings.controller');
 const validate = require('../middlewares/validate.middleware');
 
 router.get('/overview', earnings.adminOverview);
+
+router.post('/sessions/:id/refunded', param('id').isMongoId(), validate, earnings.markSessionRefunded);
 
 router.route('/payouts')
   .get(query('mentor').optional().isMongoId(), validate, earnings.listPayouts)

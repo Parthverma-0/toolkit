@@ -36,7 +36,7 @@ export function Stat({ value, label, icon }) {
   return (
     <div>
       {icon && <div className="mb-4"><IconTile icon={icon} size="sm" /></div>}
-      <p className="font-display text-[36px] leading-tight font-bold tracking-tight text-ink">{value}</p>
+      <p className="font-display text-3xl leading-tight sm:text-[36px] font-bold tracking-tight text-ink">{value}</p>
       <p className="mt-0.5 text-sm text-ink-soft">{label}</p>
     </div>
   )

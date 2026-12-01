@@ -10,7 +10,8 @@
     "admin:create": "node scripts/createAdmin.js",
     "admin:reset-mfa": "node scripts/resetAdminMfa.js",
     "db:migrate": "node scripts/migrateStartupProfile.js",
-    "db:seed-grants": "node scripts/seedGrants.js"
+    "db:seed-grants": "node scripts/seedGrants.js",
+    "users:purge": "node scripts/purgeUsers.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

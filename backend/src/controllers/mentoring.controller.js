@@ -15,15 +15,19 @@ const loadSession = async (req) => {
   return session;
 };
 
-const populated = (session) => session.populate([
-  { path: 'mentor', select: 'name avatar' },
-  { path: 'startup', select: 'name logo sector stage' },
-]);
+// Populated plain object, minus meeting details a startup has not paid for yet
+const populated = async (session, user) => {
+  await session.populate([
+    { path: 'mentor', select: 'name avatar' },
+    { path: 'startup', select: 'name logo sector stage' },
+  ]);
+  return mentoring.forViewer(session, user);
+};
 
 // POST /api/mentoring/sessions  (startup)
 const requestSession = asyncHandler(async (req, res) => {
   const session = await mentoring.requestSession({ user: req.user, startup: req.startup, body: req.body });
-  res.status(201).json({ success: true, data: await populated(session) });
+  res.status(201).json({ success: true, data: await populated(session, req.user) });
 });
 
 // GET /api/mentoring/sessions?status=&upcoming=true
@@ -45,19 +49,19 @@ const listSessions = asyncHandler(async (req, res) => {
       .limit(pagination.limit),
     MentoringSession.countDocuments(filter),
   ]);
-  res.json({ success: true, data: items, pagination: paginationMeta(pagination, total) });
+  res.json({ success: true, data: items.map((s) => mentoring.forViewer(s, req.user)), pagination: paginationMeta(pagination, total) });
 });
 
 // GET /api/mentoring/sessions/:id
 const getSession = asyncHandler(async (req, res) => {
   const session = await loadSession(req);
-  res.json({ success: true, data: await populated(session) });
+  res.json({ success: true, data: await populated(session, req.user) });
 });
 
 const action = (fn) => asyncHandler(async (req, res) => {
   const session = await loadSession(req);
   await fn(session, req);
-  res.json({ success: true, data: await populated(session) });
+  res.json({ success: true, data: await populated(session, req.user) });
 });
 
 module.exports = {
@@ -66,6 +70,10 @@ module.exports = {
   getSession,
   // PATCH /api/mentoring/sessions/:id/confirm  { meetingLink?, location? }  (mentor)
   confirmSession: action((s, req) => mentoring.confirm(s, req.user, req.body)),
+  // PATCH /api/mentoring/sessions/:id/propose  { scheduledAt, note?, meetingLink?, location? }  (mentor)
+  proposeSession: action((s, req) => mentoring.propose(s, req.user, req.body)),
+  // PATCH /api/mentoring/sessions/:id/accept  (startup accepts the mentor's suggested time)
+  acceptSession: action((s, req) => mentoring.accept(s, req.user)),
   // PATCH /api/mentoring/sessions/:id/reject  { reason? }  (mentor)
   rejectSession: action((s, req) => mentoring.reject(s, req.user, req.body.reason)),
   // PATCH /api/mentoring/sessions/:id/cancel  { reason? }  (either side)

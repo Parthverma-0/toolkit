@@ -19,6 +19,12 @@ const upsertProfile = [
   body('website').optional({ values: 'falsy' }).isURL().withMessage('must be a valid URL'),
   body('linkedin').optional({ values: 'falsy' }).isURL().withMessage('must be a valid URL')
     .custom((v) => /^https?:\/\/([\w-]+\.)*linkedin\.com\/\S+/i.test(v)).withMessage('must be a LinkedIn profile link, e.g. https://linkedin.com/in/your-name'),
+  body('offerings').optional().customSanitizer(toJson)
+    .isArray({ max: 15 }).withMessage('offerings must be a list of at most 15')
+    .custom((list) => list.every((o) => typeof o.topic === 'string' && o.topic.trim().length >= 3 && o.topic.length <= 120
+      && Number.isInteger(o.durationMinutes) && o.durationMinutes >= 15 && o.durationMinutes <= 180
+      && Number.isFinite(o.price) && o.price >= 0 && o.price <= 50000 && (o.price === 0 || o.price >= 50)))
+    .withMessage('each session type needs a topic, a duration of 15-180 minutes and a price of 0 (free) or Rs 50-50000'),
   body('availability').optional().customSanitizer(toJson)
     .isArray().withMessage('availability must be an array')
     .custom((slots) => slots.every((s) => DAYS.includes(s.day) && TIME.test(s.from) && TIME.test(s.to) && s.from < s.to))

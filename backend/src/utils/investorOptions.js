@@ -98,7 +98,7 @@ const VISIBILITIES = ['public', 'limited', 'private'];
 
 const CONNECTION_STATUSES = ['pending', 'accepted', 'declined', 'withdrawn'];
 
-const NOTIFICATION_TYPES = ['connection_request', 'connection_accepted', 'connection_declined', 'message', 'verification', 'match', 'announcement'];
+const NOTIFICATION_TYPES = ['connection_request', 'connection_accepted', 'connection_declined', 'message', 'verification', 'match', 'announcement', 'mentoring', 'payment', 'support'];
 // Notification preference switches an investor can turn off
 const NOTIFICATION_PREFS = { connection_request: 'connections', connection_accepted: 'connections', connection_declined: 'connections', message: 'messages', match: 'matches', announcement: 'announcements' };
 

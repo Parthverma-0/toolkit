@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const {
-  Purchase, Payout, Payment, MentorProfile, User,
+  Purchase, Payout, Payment, MentorProfile, User, MentoringSession,
 } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -67,12 +67,15 @@ const savePayoutDetails = asyncHandler(async (req, res) => {
 
 // GET /api/admin/payments/overview  - what came in, what the platform kept, what is owed to mentors
 const adminOverview = asyncHandler(async (req, res) => {
-  const [rows, toolRevenue] = await Promise.all([
+  const [rows, toolRevenue, refunds] = await Promise.all([
     totalsByMentor(),
     Payment.aggregate([
       { $match: { purpose: 'tool_report', status: 'paid' } },
       { $group: { _id: null, amount: { $sum: '$amount' }, count: { $sum: 1 } } },
     ]),
+    MentoringSession.find({ paymentStatus: 'refund_due' }).sort({ updatedAt: -1 }).limit(100)
+      .populate('startup', 'name').populate('mentor', 'name').populate('payment', 'amount razorpayPaymentId')
+      .select('topic price scheduledAt startup mentor payment cancellation').lean(),
   ]);
   const ids = rows.map((r) => r.mentor);
   const [users, profiles] = await Promise.all([
@@ -102,8 +105,24 @@ const adminOverview = asyncHandler(async (req, res) => {
         toolReports: toolRevenue[0]?.count || 0,
       },
       mentors,
+      refundsDue: refunds,
     },
   });
+});
+
+// POST /api/admin/payments/sessions/:id/refunded  - the admin refunded the startup in Razorpay; reverses the mentor's earning
+const markSessionRefunded = asyncHandler(async (req, res) => {
+  const session = await MentoringSession.findOne({ _id: req.params.id, paymentStatus: 'refund_due' });
+  if (!session) throw ApiError.notFound('No refund is due for this session');
+  if (session.payment) {
+    await Promise.all([
+      Payment.updateOne({ _id: session.payment }, { status: 'refunded' }),
+      Purchase.deleteOne({ payment: session.payment }),
+    ]);
+  }
+  session.paymentStatus = 'refunded';
+  await session.save();
+  res.json({ success: true });
 });
 
 // POST /api/admin/payouts { mentor, amount, reference, note }
@@ -128,5 +147,5 @@ const listPayouts = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  getMyEarnings, savePayoutDetails, adminOverview, createPayout, listPayouts,
+  getMyEarnings, savePayoutDetails, adminOverview, createPayout, listPayouts, markSessionRefunded,
 };

@@ -180,7 +180,7 @@ export const get = (url, params) => api.get(url, { params }).then((r) => r.data)
 export const post = (url, body, options) => api.post(url, body, options).then((r) => r.data)
 export const put = (url, body, options) => api.put(url, body, options).then((r) => r.data)
 export const patch = (url, body, options) => api.patch(url, body, options).then((r) => r.data)
-export const del = (url) => api.delete(url).then((r) => r.data)
+export const del = (url, config) => api.delete(url, config).then((r) => r.data)
 
 // Absolute URL for files the backend returns as /uploads/... (cloud URLs pass through)
 export const fileUrl = (path) => {

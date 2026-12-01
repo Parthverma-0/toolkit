@@ -22,7 +22,13 @@ module.exports = {
   verifyMentor: [id, body('isVerified').isBoolean().withMessage('isVerified is required').toBoolean()],
 
   listUsers: [q, query('role').optional().isIn(ROLES), query('status').optional().isIn(['invited', 'active', 'suspended', 'deactivated'])],
-  setUserStatus: [id, body('status').isIn(['active', 'suspended']).withMessage('status must be active or suspended')],
+  setUserStatus: [
+    id,
+    body('status').isIn(['active', 'suspended']).withMessage('status must be active or suspended'),
+    body('reason').optional({ values: 'falsy' }).isString().trim().isLength({ max: 500 }),
+  ],
+  deleteUser: [id, body('confirmEmail').isString().notEmpty().withMessage('confirmEmail is required'), body('reason').optional({ values: 'falsy' }).isString().trim().isLength({ max: 500 })],
+  listActions: [query('target').optional().isMongoId()],
 
   listStartups: [q],
 

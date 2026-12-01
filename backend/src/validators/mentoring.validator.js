@@ -1,16 +1,15 @@
 const { body, param, query } = require('express-validator');
 
-const SESSION_STATUSES = ['requested', 'confirmed', 'completed', 'cancelled', 'rejected'];
+const SESSION_STATUSES = ['requested', 'proposed', 'confirmed', 'completed', 'cancelled', 'rejected'];
 
 const sessionId = param('id').isMongoId().withMessage('Invalid session id');
 
 const requestSession = [
   body('mentor').isMongoId().withMessage('mentor (user id) is required'),
-  body('topic').isString().withMessage('topic is required').bail().trim().notEmpty().withMessage('topic is required').isLength({ max: 200 }),
+  body('offering').isMongoId().withMessage('Pick one of the mentor\'s session types'),
   body('agenda').optional().isString().trim().isLength({ max: 2000 }),
   body('scheduledAt').isISO8601().withMessage('scheduledAt must be a date-time').toDate()
     .custom((d) => d > new Date(Date.now() + 60 * 60 * 1000)).withMessage('Book at least 1 hour in advance'),
-  body('durationMinutes').optional().isInt({ min: 15, max: 180 }).withMessage('durationMinutes must be 15-180').toInt(),
   body('mode').optional().isIn(['online', 'offline']),
   body('location').optional().isString().trim().isLength({ max: 300 }),
 ];
@@ -26,6 +25,13 @@ module.exports = {
   sessionId: [sessionId],
   confirm: [
     sessionId,
+    body('meetingLink').optional({ values: 'falsy' }).isURL().withMessage('meetingLink must be a valid URL'),
+    body('location').optional().isString().trim().isLength({ max: 300 }),
+  ],
+  propose: [
+    sessionId,
+    body('scheduledAt').isISO8601().withMessage('scheduledAt must be a date-time').toDate(),
+    body('note').optional().isString().trim().isLength({ max: 500 }),
     body('meetingLink').optional({ values: 'falsy' }).isURL().withMessage('meetingLink must be a valid URL'),
     body('location').optional().isString().trim().isLength({ max: 300 }),
   ],

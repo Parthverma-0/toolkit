@@ -1,7 +1,7 @@
 const SIZES = {
   sm: { text: 'text-xl', mark: 22, gap: 'gap-1.5' },
   nav: { text: 'text-[19px]', mark: 24, gap: 'gap-2' },
-  md: { text: 'text-[34px]', mark: 34, gap: 'gap-2' },
+  md: { text: 'text-[28px] sm:text-[34px]', mark: 34, gap: 'gap-2' },
   lg: { text: 'text-5xl', mark: 46, gap: 'gap-2.5' },
 }
 

@@ -37,6 +37,8 @@ const userSchema = new mongoose.Schema(
     // invited = incubator seat created by the head, not signed in yet
     // deactivated = the user closed their own account; signing in again reactivates it (suspended is admin-only)
     status: { type: String, enum: ['invited', 'active', 'suspended', 'deactivated'], default: 'active' },
+    // Set when an admin suspends the account (shown to the user at sign-in)
+    suspension: { reason: String, at: Date, by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' } },
     // Bumped to revoke every refresh token (logout from all devices)
     tokenVersion: { type: Number, default: 0, select: false },
     lastLoginAt: Date,

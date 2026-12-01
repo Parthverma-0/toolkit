@@ -9,6 +9,7 @@ import useApi from '../hooks/useApi.js'
 import { useStartupProfile } from '../components/startup/StartupProfile.jsx'
 import { useInvestor } from '../components/investor/InvestorContext.jsx'
 import { useCrm } from '../components/crm/CrmContext.jsx'
+import useUnread from '../hooks/useUnread.js'
 
 // Shared shell for every role's dashboard: 248px light sidebar with icon nav on desktop,
 // slide-over drawer on mobile. `nav` is [{ to, label, icon, end? }].
@@ -28,6 +29,7 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
   const startupProfile = useStartupProfile()
   const investor = useInvestor() // only inside the investor area
   const crm = useCrm() // only inside the incubator area
+  const unread = useUnread(nav.some((n) => n.to?.endsWith('/notifications')))
   const accountName = startupProfile
     ? (startupProfile.startup?.name || (startupProfile.loading ? '' : 'Your startup'))
     : investor?.profile ? (investor.profile.organisationName || investor.profile.fullName) : org.data?.name || user?.name
@@ -68,6 +70,9 @@ export default function DashboardLayout({ nav, roleLabel, orgUrl }) {
             >
               {Icon && <Icon size={24} strokeWidth={1.5} aria-hidden="true" />}
               {label}
+              {to.endsWith('/notifications') && unread > 0 && (
+                <span aria-label={`${unread} unread`} className="ml-auto mr-3 grid min-w-6 place-items-center rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white">{unread > 99 ? '99+' : unread}</span>
+              )}
             </NavLink>
           </li>
         )))}

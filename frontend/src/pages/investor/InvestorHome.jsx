@@ -35,8 +35,8 @@ export default function InvestorHome() {
       <PageHeader title={`Welcome, ${(profile?.fullName || user.name).split(' ')[0]}`} subtitle="Your overview: new matches, requests, and where your conversations stand." />
       <VerificationBanner verification={profile?.verification} complete={complete} onComplete={() => openProfileForm('banner')} />
       <Async state={state}>{(d) => (
-        <div className="grid gap-8">
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             <Card><Stat icon={Rocket} value={d.cards.totalStartups} label="Startups available" /></Card>
             <Card><Stat icon={Sparkles} value={d.cards.newMatching} label="New startups matching your preferences" /></Card>
             <Card><Stat icon={Bookmark} value={d.cards.shortlisted} label="Shortlisted startups" /></Card>

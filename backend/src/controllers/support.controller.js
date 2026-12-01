@@ -1,9 +1,11 @@
-const { SupportTicket, SupportVideo } = require('../models');
+const { SupportTicket, SupportVideo, User } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { embedUrl } = require('../utils/videoEmbed');
 const { sendEmail } = require('../services/messaging.service');
+const { notify } = require('../services/notification.service');
+const config = require('../config');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -25,10 +27,12 @@ const createTicket = asyncHandler(async (req, res) => {
     page,
   });
 
-  // Optional copy to the team inbox (set SUPPORT_EMAIL). Never fails the request.
-  if (process.env.SUPPORT_EMAIL) {
+  // Copy to the team inbox: SUPPORT_EMAIL, or every active admin when it is not set. Never fails the request.
+  const inbox = process.env.SUPPORT_EMAIL || (await User.find({ role: 'admin', status: 'active' }).distinct('email').catch(() => [])).join(',');
+  if (!inbox) console.warn('[support] no SUPPORT_EMAIL and no admin account: new tickets are only visible in the admin panel');
+  if (inbox) {
     sendEmail({
-      to: process.env.SUPPORT_EMAIL,
+      to: inbox,
       subject: `[Support] ${subject || message.slice(0, 60)}`,
       text: `${name} <${email}>${req.user ? ` (${req.user.role})` : ''}\n\n${message}`,
       html: `<p><strong>${escapeHtml(name)}</strong> &lt;${escapeHtml(email)}&gt;${req.user ? ` (${escapeHtml(req.user.role)})` : ''}</p><p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>`,
@@ -40,7 +44,7 @@ const createTicket = asyncHandler(async (req, res) => {
 // GET /support/tickets/mine
 const myTickets = asyncHandler(async (req, res) => {
   const items = await SupportTicket.find({ user: req.user._id }).sort('-createdAt').limit(20)
-    .select('subject message category status createdAt resolvedAt');
+    .select('subject message category status createdAt resolvedAt replies.body replies.at');
   res.json({ items });
 });
 
@@ -77,6 +81,31 @@ const updateTicket = asyncHandler(async (req, res) => {
     ticket.resolvedAt = req.body.status === 'resolved' ? new Date() : undefined;
   }
   if (req.body.adminNote !== undefined) ticket.adminNote = req.body.adminNote;
+  const reply = req.body.reply?.trim();
+  if (reply) {
+    let emailed = true;
+    try {
+      await sendEmail({
+        to: ticket.email,
+        subject: `Re: ${ticket.subject || 'your Startup Toolkit support message'}`,
+        text: `Hi ${ticket.name},\n\n${reply}\n\n--\nStartup Toolkit support\n${config.clientUrl}\n\nYour message:\n${ticket.message}`,
+      });
+    } catch (err) {
+      emailed = false;
+      console.error(`[support] reply email to ${ticket.email} failed: ${err.message}`);
+    }
+    ticket.replies.push({ body: reply, by: req.user._id, emailed });
+    if (ticket.status === 'open') ticket.status = 'in_progress';
+    if (ticket.user) {
+      await notify(ticket.user, { type: 'support', title: 'We replied to your support message', body: reply.slice(0, 480), link: '/support' });
+    }
+    ticket.markModified('replies');
+    await ticket.save();
+    if (!emailed) {
+      return res.status(502).json({ success: false, message: 'The reply was saved but the email could not be sent. Check the mail settings (SMTP).', data: ticket });
+    }
+    return res.json(ticket);
+  }
   await ticket.save();
   res.json(ticket);
 });

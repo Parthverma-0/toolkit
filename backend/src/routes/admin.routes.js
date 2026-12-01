@@ -18,6 +18,8 @@ router.patch('/mentors/:id/verify', v.verifyMentor, validate, admin.verifyMentor
 
 router.get('/users', v.listUsers, validate, admin.listUsers);
 router.patch('/users/:id/status', v.setUserStatus, validate, admin.setUserStatus);
+router.delete('/users/:id', v.deleteUser, validate, admin.deleteUser);
+router.get('/actions', v.listActions, validate, admin.listActions);
 
 router.get('/startups', v.listStartups, validate, admin.listStartups);
 

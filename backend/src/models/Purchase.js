@@ -7,10 +7,11 @@ const purchaseSchema = new mongoose.Schema(
   {
     buyer: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     startup: { type: mongoose.Schema.Types.ObjectId, ref: 'Startup' },
-    kind: { type: String, enum: ['video', 'series', 'event'], required: true },
+    kind: { type: String, enum: ['video', 'series', 'event', 'session'], required: true },
     video: { type: mongoose.Schema.Types.ObjectId, ref: 'Video' },
     series: { type: mongoose.Schema.Types.ObjectId, ref: 'VideoSeries' },
     event: { type: mongoose.Schema.Types.ObjectId, ref: 'Event' }, // kind event: `mentor` is the event organiser
+    session: { type: mongoose.Schema.Types.ObjectId, ref: 'MentoringSession' }, // kind session
     mentor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     title: String, // snapshot, so earnings still read well if the video is later deleted
     amount: { type: Number, required: true },

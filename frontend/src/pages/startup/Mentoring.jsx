@@ -1,28 +1,37 @@
 import { useState } from 'react'
+import { ExternalLink } from 'lucide-react'
 import { Badge, Card, Empty } from '../../components/dashboard/Card.jsx'
 import { Button, Chips, Detail, Drawer, PageHeader, SearchInput, StatusPill, Tabs, useToast } from '../../components/dashboard/ui.jsx'
-import { ErrorText, Field, Pills, Textarea, TextInput } from '../../components/ui/Field.jsx'
+import { ErrorText, Field, Pills, Textarea } from '../../components/ui/Field.jsx'
+import { TextInput } from '../../components/ui/Field.jsx'
 import Async from '../../components/dashboard/Async.jsx'
+import { durationLabel, priceLabel } from '../../components/dashboard/OfferingsEditor.jsx'
 import { VIDEO_CATEGORIES } from '../../constants/enums.js'
+import { useAuth } from '../../context/AuthContext.jsx'
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
-import { errorMessage, get, patch, post } from '../../api/client.js'
+import usePolling from '../../hooks/usePolling.js'
+import { errorMessage, get, isProfileRequired, patch, post } from '../../api/client.js'
 import { formatDateTime, humanize, relativeDays } from '../../utils/format.js'
+import { isCancelled, payForOrder } from '../../utils/razorpay.js'
 
 const EXPERTISE = [{ id: 'all', label: 'All' }, ...VIDEO_CATEGORIES.filter((c) => c !== 'other').map((c) => ({ id: c, label: humanize(c) }))]
-const DURATIONS = [{ id: '30', label: '30 min' }, { id: '45', label: '45 min' }, { id: '60', label: '60 min' }]
 const MODES = [{ id: 'online', label: 'Online' }, { id: 'offline', label: 'In person' }]
+const LIVE = ['requested', 'proposed', 'confirmed']
+
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : null)
 
 export default function Mentoring() {
   const [tab, setTab] = useState('find')
   const sessions = useApi(() => get('/mentoring/sessions', { limit: 50 }).then((r) => r.data))
-  const upcoming = (sessions.data ?? []).filter((s) => ['requested', 'confirmed'].includes(s.status) && new Date(s.scheduledAt) >= new Date())
+  usePolling(sessions.reload) // mentor replies, new times and payment status show up without a refresh
+  const todo = (sessions.data ?? []).filter((s) => s.status === 'proposed' || (s.status === 'confirmed' && s.paymentStatus === 'pending')).length
 
   return (
     <div>
       <PageHeader title="Mentoring" subtitle="Book 1:1 sessions with mentors who have done it before." />
       <Tabs
-        tabs={[{ id: 'find', label: 'Find a mentor' }, { id: 'sessions', label: 'My sessions', count: upcoming.length }]}
+        tabs={[{ id: 'find', label: 'Find a mentor' }, { id: 'sessions', label: 'My sessions', count: todo || undefined }]}
         value={tab} onChange={setTab}
       />
       {tab === 'find'
@@ -36,31 +45,31 @@ function FindMentor({ onBooked }) {
   const toast = useToast()
   const [query, setQuery] = useState('')
   const [expertise, setExpertise] = useState('all')
-  const [mentor, setMentor] = useState(null)
+  const [pick, setPick] = useState(null) // { mentor, offering }
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const q = useDebounced(query.trim(), 300)
 
-  // GET /api/mentors -> MentorProfile docs with user { _id, name, avatar }
+  // GET /api/mentors -> approved MentorProfile docs with user { _id, name, avatar }
   const state = useApi(() => get('/mentors', {
     limit: 50, q: q || undefined, expertise: expertise === 'all' ? undefined : expertise,
   }).then((r) => r.data.map((p) => ({ ...p, _id: p.user?._id, name: p.user?.name }))), [q, expertise])
 
-  const open = (m) => { setMentor(m); setForm({ topic: '', agenda: '', date: '', time: '', durationMinutes: '30', mode: 'online' }); setError('') }
+  const open = (mentor, offering) => { setPick({ mentor, offering }); setForm({ agenda: '', date: '', time: '', mode: 'online' }); setError('') }
 
   const request = async () => {
-    if (!form.topic.trim() || !form.date || !form.time) return setError('Topic, date and time are required')
+    if (!form.date || !form.time) return setError('Date and time are required')
     const scheduledAt = new Date(`${form.date}T${form.time}`)
     if (scheduledAt < new Date(Date.now() + 60 * 60 * 1000)) return setError('Book at least 1 hour in advance')
     setSaving(true)
     try {
       await post('/mentoring/sessions', {
-        mentor: mentor._id, topic: form.topic.trim(), agenda: form.agenda.trim() || undefined,
-        scheduledAt: scheduledAt.toISOString(), durationMinutes: +form.durationMinutes, mode: form.mode,
+        mentor: pick.mentor._id, offering: pick.offering._id, agenda: form.agenda.trim() || undefined,
+        scheduledAt: scheduledAt.toISOString(), mode: form.mode,
       })
-      toast(`Request sent to ${mentor.name}`)
-      setMentor(null)
+      toast(`Request sent to ${pick.mentor.name}`)
+      setPick(null)
       onBooked()
     } catch (err) {
       setError(errorMessage(err))
@@ -80,37 +89,50 @@ function FindMentor({ onBooked }) {
         <div className="grid gap-4 md:grid-cols-2">
           {list.map((m) => (
             <Card key={m._id} className="flex flex-col">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-lg font-semibold text-ink">{m.name}</p>
-                  <p className="text-sm text-ink-soft">{[m.designation, m.organization].filter(Boolean).join(', ')}{m.yearsOfExperience != null && ` · ${m.yearsOfExperience} yrs`}</p>
-                </div>
-                {m.isVerified && <Badge tone="success">Verified</Badge>}
+              <div>
+                <p className="text-lg font-semibold text-ink">{m.name}</p>
+                <p className="text-sm text-ink-soft">{[m.designation, m.organization].filter(Boolean).join(', ')}{m.yearsOfExperience != null && ` · ${m.yearsOfExperience} yrs`}</p>
+                {safeUrl(m.linkedin) && (
+                  <a href={safeUrl(m.linkedin)} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-brand hover:underline">
+                    LinkedIn <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                )}
               </div>
-              <p className="mt-3 flex-1 text-sm text-ink">{m.bio}</p>
+              <p className="mt-3 text-sm text-ink">{m.bio}</p>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {(m.expertise ?? []).map((e) => <Badge key={e} tone="brand">{humanize(e)}</Badge>)}
               </div>
               {m.availability?.length > 0 && (
                 <p className="mt-3 text-xs text-ink-soft">Usually free: {m.availability.map((a) => `${humanize(a.day)} ${a.from}-${a.to}`).join(', ')}</p>
               )}
-              <div className="mt-5 border-t border-line pt-4">
-                <Button size="sm" onClick={() => open(m)}>Request session</Button>
-              </div>
+              <ul className="mt-4 flex-1 divide-y divide-line rounded-lg border border-line">
+                {(m.offerings ?? []).filter((o) => o.active).map((o) => (
+                  <li key={o._id} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink">{o.topic}</p>
+                      <p className="text-xs text-ink-soft">{durationLabel(o.durationMinutes)} · <span className="font-semibold text-ink">{priceLabel(o.price)}</span></p>
+                    </div>
+                    <Button size="sm" onClick={() => open(m, o)}>Book</Button>
+                  </li>
+                ))}
+              </ul>
             </Card>
           ))}
         </div>
       ))}</Async>
 
       <Drawer
-        open={Boolean(mentor)} title="Request a session" subtitle={mentor && `with ${mentor.name}`} onClose={() => setMentor(null)}
-        footer={<><Button variant="ghost" onClick={() => setMentor(null)}>Cancel</Button><Button onClick={request} disabled={saving}>{saving ? 'Sending...' : 'Send request'}</Button></>}
+        open={Boolean(pick)} title="Request a session" subtitle={pick && `with ${pick.mentor.name}`} onClose={() => setPick(null)}
+        footer={<><Button variant="ghost" onClick={() => setPick(null)}>Cancel</Button><Button onClick={request} disabled={saving}>{saving ? 'Sending...' : 'Send request'}</Button></>}
       >
         {form && (
           <div className="grid gap-5">
-            <Field label="Topic" htmlFor="stopic" required>
-              <TextInput id="stopic" value={form.topic} placeholder="Seed round narrative" onChange={(e) => setForm({ ...form, topic: e.target.value })} />
-            </Field>
+            <div className="rounded-lg border border-line bg-canvas/40 p-4">
+              <p className="text-base font-semibold text-ink">{pick.offering.topic}</p>
+              <p className="text-sm text-ink-soft">{durationLabel(pick.offering.durationMinutes)} · {priceLabel(pick.offering.price)}</p>
+              {pick.offering.description && <p className="mt-1 text-sm text-ink">{pick.offering.description}</p>}
+              {pick.offering.price > 0 && <p className="mt-2 text-xs text-ink-soft">You pay only after the mentor confirms the time.</p>}
+            </div>
             <Field label="Agenda" htmlFor="sagenda" optional hint="What do you want to walk away with?">
               <Textarea id="sagenda" rows={3} value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} />
             </Field>
@@ -122,9 +144,6 @@ function FindMentor({ onBooked }) {
                 <TextInput id="stime" type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
               </Field>
             </div>
-            <Field label="Duration" required>
-              <Pills label="Duration" options={DURATIONS} value={form.durationMinutes} onChange={(durationMinutes) => setForm({ ...form, durationMinutes })} />
-            </Field>
             <Field label="Mode" required>
               <Pills label="Mode" options={MODES} value={form.mode} onChange={(mode) => setForm({ ...form, mode })} />
             </Field>
@@ -138,15 +157,19 @@ function FindMentor({ onBooked }) {
 
 function MySessions({ sessions, reload }) {
   const toast = useToast()
+  const { user } = useAuth()
   const [selected, setSelected] = useState(null)
   const [rating, setRating] = useState(0)
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const now = new Date()
-  const upcoming = sessions.filter((s) => ['requested', 'confirmed'].includes(s.status) && new Date(s.scheduledAt) >= now)
+  const upcoming = sessions.filter((s) => LIVE.includes(s.status) && new Date(s.scheduledAt) >= now)
     .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
   const past = sessions.filter((s) => !upcoming.includes(s)).sort((a, b) => new Date(b.scheduledAt) - new Date(a.scheduledAt))
+
+  // Keep the open drawer in step with fresh data from polling
+  const current = selected && (sessions.find((x) => x._id === selected._id) || selected)
 
   const act = async (fn, msg) => {
     setBusy(true)
@@ -154,7 +177,7 @@ function MySessions({ sessions, reload }) {
     try {
       await fn()
       setSelected(null)
-      toast(msg)
+      if (msg) toast(msg)
       reload()
     } catch (err) {
       setError(errorMessage(err))
@@ -163,15 +186,29 @@ function MySessions({ sessions, reload }) {
     }
   }
 
+  const pay = (s) => act(async () => {
+    try {
+      const order = (await post('/payments/session-orders', { sessionId: s._id })).data
+      await payForOrder(order, { name: user?.name, email: user?.email })
+      toast('Payment received. Your session is confirmed.')
+    } catch (err) {
+      if (isCancelled(err)) toast('Payment cancelled. You have not been charged.')
+      else if (!isProfileRequired(err)) throw err
+    }
+  })
+
+  const needs = (s) => (s.status === 'proposed' ? 'Respond' : s.status === 'confirmed' && s.paymentStatus === 'pending' ? 'Pay now' : null)
+
   const row = (s) => (
     <li key={s._id}>
       <button type="button" onClick={() => { setSelected(s); setRating(s.feedback?.rating || 0); setComment(''); setError('') }}
         className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left hover:bg-brand-soft/60">
         <div>
           <p className="text-sm font-medium text-ink">{s.topic}</p>
-          <p className="text-xs text-ink-soft">{s.mentor?.name} · {formatDateTime(s.scheduledAt)} · {s.durationMinutes} min · {humanize(s.mode)}</p>
+          <p className="text-xs text-ink-soft">{s.mentor?.name} · {formatDateTime(s.scheduledAt)} · {s.durationMinutes} min · {priceLabel(s.price)}</p>
         </div>
         <div className="flex items-center gap-2">
+          {needs(s) && <Badge tone="warning">{needs(s)}</Badge>}
           {s.status === 'completed' && !s.feedback?.rating && <Badge tone="warning">Feedback due</Badge>}
           <StatusPill status={s.status} />
         </div>
@@ -179,7 +216,8 @@ function MySessions({ sessions, reload }) {
     </li>
   )
 
-  const s = selected
+  const s = current
+  const payable = s?.status === 'confirmed' && s.paymentStatus === 'pending'
   return (
     <div className="grid gap-6">
       <Card title="Upcoming">
@@ -194,10 +232,16 @@ function MySessions({ sessions, reload }) {
         footer={s && (
           <>
             {error && <ErrorText>{error}</ErrorText>}
-            {['requested', 'confirmed'].includes(s.status) && (
+            {LIVE.includes(s.status) && (
               <Button variant="danger" className="mr-auto" disabled={busy}
-                onClick={() => act(() => patch(`/mentoring/sessions/${s._id}/cancel`, {}), 'Session cancelled')}>Cancel session</Button>
+                onClick={() => act(() => patch(`/mentoring/sessions/${s._id}/cancel`, {}), s.status === 'proposed' ? 'Suggested time declined' : 'Session cancelled')}>
+                {s.status === 'proposed' ? 'Decline' : 'Cancel session'}
+              </Button>
             )}
+            {s.status === 'proposed' && (
+              <Button disabled={busy} onClick={() => act(() => patch(`/mentoring/sessions/${s._id}/accept`, {}), 'New time accepted')}>Accept new time</Button>
+            )}
+            {payable && <Button disabled={busy} onClick={() => pay(s)}>Pay {priceLabel(s.price)}</Button>}
             {s.status === 'completed' && !s.feedback?.rating && (
               <Button disabled={!rating || busy}
                 onClick={() => act(() => post(`/mentoring/sessions/${s._id}/feedback`, { rating, comment: comment.trim() || undefined }), 'Thanks for the feedback')}>Submit feedback</Button>
@@ -211,11 +255,22 @@ function MySessions({ sessions, reload }) {
             <dl className="grid gap-2">
               <Detail label="Status"><StatusPill status={s.status} /></Detail>
               <Detail label="When">{formatDateTime(s.scheduledAt)} · {relativeDays(s.scheduledAt)}</Detail>
-              <Detail label="Duration">{s.durationMinutes} min</Detail>
+              <Detail label="Duration">{durationLabel(s.durationMinutes)}</Detail>
+              <Detail label="Price">{priceLabel(s.price)}{s.price > 0 && ` · ${humanize(s.paymentStatus.replace('_', ' '))}`}</Detail>
               <Detail label="Mode">{humanize(s.mode)}</Detail>
-              {s.meetingLink && <Detail label="Meeting link"><a href={s.meetingLink} target="_blank" rel="noreferrer" className="text-brand hover:underline">{s.meetingLink}</a></Detail>}
+              {s.meetingLink && <Detail label="Meeting link"><a href={safeUrl(s.meetingLink) || '#'} target="_blank" rel="noreferrer" className="text-brand hover:underline">{s.meetingLink}</a></Detail>}
+              {s.location && s.mode === 'offline' && <Detail label="Location">{s.location}</Detail>}
             </dl>
             {s.status === 'requested' && <p className="text-sm text-ink-soft">Waiting for the mentor to confirm.</p>}
+            {s.status === 'proposed' && (
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                The mentor suggested this time instead of {s.proposal?.previousScheduledAt ? formatDateTime(s.proposal.previousScheduledAt) : 'your request'}.
+                {s.proposal?.note && <> They said: "{s.proposal.note}"</>}
+              </p>
+            )}
+            {payable && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">The mentor confirmed. Pay {priceLabel(s.price)} to lock in the session and see the meeting details.</p>}
+            {s.status === 'cancelled' && s.paymentStatus === 'refund_due' && <p className="text-sm text-ink-soft">This paid session was cancelled. Your payment will be refunded.</p>}
+            {s.status === 'cancelled' && s.paymentStatus === 'refunded' && <p className="text-sm text-ink-soft">Your payment for this session was refunded.</p>}
             {s.status === 'completed' && (
               s.feedback?.rating ? <p className="text-sm text-ink">You rated this session {s.feedback.rating} out of 5.</p> : (
                 <div className="grid gap-4 border-t border-line pt-5">

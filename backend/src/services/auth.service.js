@@ -30,7 +30,7 @@ const signInWithGoogle = async (googleProfile, { role, acquisition, intent } = {
       throw ApiError.unauthorized('This email is linked to a different Google account');
     }
     if (existing.status === 'suspended') {
-      throw ApiError.forbidden('Your account has been suspended. Contact support.').withCode('ACCOUNT_SUSPENDED');
+      throw ApiError.forbidden(`Your account has been suspended${existing.suspension?.reason ? `: ${existing.suspension.reason}` : ''}. Contact support.`).withCode('ACCOUNT_SUSPENDED');
     }
 
     if (existing.role === 'incubator' && !INCUBATOR_ENABLED) {

@@ -11,5 +11,8 @@ module.exports = {
   EVENT_FEE_PERCENT: Number(process.env.EVENT_FEE_PERCENT) || 10,
   EVENT_MIN_PRICE: 50,
   EVENT_MAX_PRICE: 50000,
+  // Mentoring offerings (a topic sold for a fixed time): price per offering, 0 = free
+  OFFERING_MAX_PRICE: 50000,
+  OFFERING_MAX_PER_MENTOR: 15,
   PLATFORM_FEE_PERCENT: Number(process.env.PLATFORM_FEE_PERCENT) || 20,
 };

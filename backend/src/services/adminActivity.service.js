@@ -4,7 +4,7 @@
 const mongoose = require('mongoose');
 const {
   User, Startup, ToolSubmission, Payment, Purchase, MentoringSession, NetworkConnection, InvestorConnection,
-  GrantApplication, EventRegistration, Event, Video, InvestorShortlist, MentorProfile,
+  GrantApplication, EventRegistration, Event, Video, InvestorShortlist, MentorProfile, SupportTicket, AdminAction, Notification, Founder, InvestorProfile,
 } = require('../models');
 const { TOOL_TYPES } = require('../utils/constants');
 
@@ -113,7 +113,7 @@ async function listUsers({ role, q, sort = 'recent', skip = 0, limit = 20 }) {
 // ---- one user: totals + timeline -----------------------------------------------------------
 
 async function userDetail(userId) {
-  const user = await User.findById(userId).select('name email role status lastLoginAt createdAt').lean();
+  const user = await User.findById(userId).select('name email role status lastLoginAt createdAt updatedAt suspension phone isEmailVerified isPhoneVerified incubator incubatorRole acquisition').lean();
   if (!user) return null;
   const startup = user.role === 'startup' ? await Startup.findOne({ owner: user._id }).select('name sector stage incubator').lean() : null;
   const sid = startup?._id;
@@ -121,11 +121,11 @@ async function userDetail(userId) {
   const tl = [];
   const add = (rows, map) => rows.forEach((r) => tl.push(map(r)));
 
-  const [tools, payments, sessions, network, directory, grants, regs, purchases, videos, sales, shortlist, mentorProfile] = await Promise.all([
+  const [tools, payments, sessions, network, directory, grants, regs, purchases, videos, sales, support, actions, notifCount, shortlist, mentorProfile] = await Promise.all([
     sid ? ToolSubmission.find({ startup: sid }).sort('-createdAt').limit(100).select('toolType status createdAt error').lean() : [],
     Payment.find({ user: uid }).sort('-createdAt').limit(100).select('purpose amount status description createdAt paidAt').lean(),
     MentoringSession.find(user.role === 'mentor' ? { mentor: uid } : { startup: sid || null }).sort('-createdAt').limit(100)
-      .populate('mentor', 'name').populate('startup', 'name').select('status createdAt mentor startup').lean(),
+      .populate('mentor', 'name').populate('startup', 'name').select('status createdAt mentor startup topic price paymentStatus').lean(),
     NetworkConnection.find(user.role === 'investor' ? { investor: uid } : { startup: sid || null }).sort('-updatedAt').limit(100)
       .populate('investor', 'name').populate('startup', 'name').select('status updatedAt investor startup').lean(),
     sid ? InvestorConnection.find({ startup: sid }).sort('-createdAt').limit(50).populate('investor', 'name').select('status createdAt investor').lean() : [],
@@ -134,13 +134,16 @@ async function userDetail(userId) {
     Purchase.find({ buyer: uid }).sort('-createdAt').limit(50).select('kind title amount createdAt').lean(),
     user.role === 'mentor' ? Video.find({ mentor: uid }).sort('-createdAt').limit(50).select('title status price views createdAt').lean() : [],
     user.role === 'mentor' ? Purchase.find({ mentor: uid }).sort('-createdAt').limit(50).populate('buyer', 'name').populate('startup', 'name').select('kind title amount mentorEarning createdAt buyer startup').lean() : [],
+    SupportTicket.find({ user: uid }).sort('-createdAt').limit(30).select('subject message status createdAt').lean(),
+    AdminAction.find({ target: uid }).sort('-createdAt').limit(30).populate('admin', 'name').select('action reason createdAt admin').lean(),
+    Notification.countDocuments({ user: uid }),
     user.role === 'investor' ? InvestorShortlist.find({ investor: uid }).sort('-createdAt').limit(50).populate('startup', 'name').select('createdAt startup').lean() : [],
     user.role === 'mentor' ? MentorProfile.findOne({ user: uid }).select('isVerified').lean() : null,
   ]);
 
   add(tools, (t) => ({ at: t.createdAt, kind: 'tool', text: `${t.status === 'failed' ? 'Report failed' : 'Report'}: ${t.toolType.replace(/_/g, ' ')}${t.status === 'failed' && t.error ? ` (${t.error.slice(0, 80)})` : ''}` }));
   add(payments, (p) => ({ at: p.paidAt || p.createdAt, kind: 'payment', text: `${p.status === 'paid' ? 'Paid' : `Payment ${p.status}`} Rs ${p.amount} for ${p.description || p.purpose}` }));
-  add(sessions, (s) => ({ at: s.createdAt, kind: 'session', text: `Mentoring session (${s.status}) between ${s.mentor?.name || 'a mentor'} and ${s.startup?.name || 'a startup'}` }));
+  add(sessions, (s) => ({ at: s.createdAt, kind: 'session', text: `Mentoring session "${s.topic || ''}" (${s.status}${s.price ? `, Rs ${s.price} ${s.paymentStatus || ''}` : ''}) between ${s.mentor?.name || 'a mentor'} and ${s.startup?.name || 'a startup'}` }));
   add(network, (c) => ({ at: c.updatedAt, kind: 'investor', text: `Investor connection (${c.status}): ${c.investor?.name || 'an investor'} and ${c.startup?.name || 'a startup'}` }));
   add(directory, (c) => ({ at: c.createdAt, kind: 'investor', text: `Directory investor request (${c.status.replace(/_/g, ' ')}) to ${c.investor?.name || 'an investor'}` }));
   add(grants, (g) => ({ at: g.createdAt, kind: 'grant', text: `Grant application (${g.status.replace(/_/g, ' ')}): ${g.grant?.title || 'a grant'}` }));
@@ -149,8 +152,29 @@ async function userDetail(userId) {
   add(videos, (v) => ({ at: v.createdAt, kind: 'video', text: `Video "${v.title}" (${v.status}${v.price ? `, Rs ${v.price}` : ', free'}, ${v.views || 0} views)` }));
   add(sales, (p) => ({ at: p.createdAt, kind: 'sale', text: `Sold ${p.kind} "${p.title || ''}" to ${p.startup?.name || p.buyer?.name || 'a startup'} for Rs ${p.amount} (earned Rs ${p.mentorEarning})` }));
   add(shortlist, (s) => ({ at: s.createdAt, kind: 'shortlist', text: `Shortlisted ${s.startup?.name || 'a startup'}` }));
+  add(support, (t) => ({ at: t.createdAt, kind: 'support', text: `Support message (${t.status.replace(/_/g, ' ')}): ${t.subject || t.message.slice(0, 80)}` }));
+  add(actions, (a) => ({ at: a.createdAt, kind: 'admin', text: `Admin ${a.admin?.name || ''}: ${a.action.replace(/_/g, ' ')}${a.reason ? ` (${a.reason})` : ''}` }));
   if (user.lastLoginAt) tl.push({ at: user.lastLoginAt, kind: 'login', text: 'Last sign-in' });
   tl.push({ at: user.createdAt, kind: 'signup', text: `Signed up as ${user.role}` });
+
+  // Everything the user entered about themselves, by role (the admin sees it all)
+  const strip = (doc) => {
+    if (!doc) return null;
+    const { __v, ...rest } = doc;
+    return rest;
+  };
+  const [fullStartup, founders, fullMentor, fullInvestor] = await Promise.all([
+    user.role === 'startup' ? Startup.findOne({ owner: uid }).lean() : null,
+    user.role === 'startup' && sid ? Founder.find({ startup: sid }).lean() : [],
+    user.role === 'mentor' ? MentorProfile.findOne({ user: uid }).lean() : null,
+    user.role === 'investor' ? InvestorProfile.findOne({ user: uid }).lean() : null,
+  ]);
+  const profile = {
+    startup: strip(fullStartup),
+    founders: founders.map(strip),
+    mentor: strip(fullMentor),
+    investor: strip(fullInvestor),
+  };
 
   const paid = payments.filter((p) => p.status === 'paid');
   const toolsByType = tools.filter((t) => t.status === 'completed').reduce((acc, t) => ({ ...acc, [t.toolType]: (acc[t.toolType] || 0) + 1 }), {});
@@ -158,7 +182,9 @@ async function userDetail(userId) {
     user: { ...user, verified: mentorProfile?.isVerified },
     startup,
     totals: { paid: round2(paid.reduce((t, p) => t + p.amount, 0)), payments: paid.length, reports: Object.values(toolsByType).reduce((t, n) => t + n, 0), toolsByType },
-    timeline: tl.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 150),
+    notifications: notifCount,
+    profile,
+    timeline: tl.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 300),
   };
 }
 

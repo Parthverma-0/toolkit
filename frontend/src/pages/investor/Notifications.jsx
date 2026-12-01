@@ -27,7 +27,7 @@ export default function Notifications() {
   return (
     <div>
       <PageHeader
-        title="Notifications" subtitle="Connection requests, new messages, verification updates and platform announcements."
+        title="Notifications" subtitle="Updates on your sessions, payments, approvals, messages and announcements."
         action={state.data?.unread > 0 && <Button variant="secondary" onClick={markAll}>Mark all as read</Button>}
       />
       <Async state={state}>{({ data }) => <Card><NotificationList items={data} onOpen={open} /></Card>}</Async>

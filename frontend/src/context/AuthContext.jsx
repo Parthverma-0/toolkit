@@ -4,6 +4,13 @@ import { get, onSessionExpired, post } from '../api/client.js'
 
 const AuthContext = createContext(null)
 
+// The help chat keeps its history per account in sessionStorage; forget all of it when a session ends
+const clearChatHistory = () => {
+  try {
+    Object.keys(sessionStorage).filter((k) => k.startsWith('toolkit-help-chat')).forEach((k) => sessionStorage.removeItem(k))
+  } catch { /* storage unavailable */ }
+}
+
 // Session lives in httpOnly cookies; this keeps the current user in memory.
 // status: 'loading' (checking cookies) | 'ready'
 export function AuthProvider({ children }) {
@@ -25,7 +32,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => { refreshMe() }, [refreshMe])
-  useEffect(() => onSessionExpired(() => setSession({ user: null, needsOnboarding: false })), [])
+  useEffect(() => onSessionExpired(() => { clearChatHistory(); setSession({ user: null, needsOnboarding: false }) }), [])
 
   // credential = Google ID token. intent: 'login' | 'signup'. Throws API errors (with .response.data.code).
   const signIn = useCallback(async ({ credential, intent, role }) => {
@@ -48,6 +55,7 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(async () => {
     try { await post('/auth/logout') } catch { /* cookies are cleared server-side when reachable */ }
+    clearChatHistory()
     setSession({ user: null, needsOnboarding: false })
   }, [])
 

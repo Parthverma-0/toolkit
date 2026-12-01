@@ -21,6 +21,7 @@ const updateTicket = [
   param('id').isMongoId(),
   body('status').optional().isIn(TICKET_STATUSES),
   body('adminNote').optional().isString().trim().isLength({ max: 2000 }),
+  body('reply').optional({ values: 'falsy' }).isString().trim().isLength({ min: 2, max: 4000 }),
 ];
 
 const videoFields = (required) => [

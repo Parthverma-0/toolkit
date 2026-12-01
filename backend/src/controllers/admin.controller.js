@@ -1,11 +1,19 @@
 const {
-  User, Incubator, MentorProfile, Startup, Grant, GrantApplication, Investor, Enrollment, Cohort,
+  User, Incubator, MentorProfile, Startup, Grant, GrantApplication, Investor, Enrollment, Cohort, AdminAction,
 } = require('../models');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { pick, applyUpdates } = require('../utils/object');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { SEATS_PER_UNIT } = require('../utils/constants');
+const { notify } = require('../services/notification.service');
+const { sendEmail } = require('../services/messaging.service');
+const config = require('../config');
+const removal = require('../services/userRemoval.service');
+
+const logAction = (req, action, user, reason) => AdminAction.create({
+  admin: req.user._id, action, target: user._id, targetName: user.name, targetEmail: user.email, targetRole: user.role, reason,
+}).catch((err) => console.error(`[admin] audit log failed: ${err.message}`));
 
 // Platform admin: incubator verification + seat units, mentor verification, user suspension,
 // external (government / corporate) grants and investor moderation.
@@ -105,7 +113,7 @@ const listMentors = asyncHandler(async (req, res) => {
     filter.user = { $in: users };
   }
   res.json(await paged(req, MentorProfile, filter, (qy) => qy
-    .select('user photo designation organization yearsOfExperience expertise linkedin isVerified createdAt')
+    .select('user photo designation organization yearsOfExperience expertise linkedin offerings availability isVerified createdAt')
     .populate('user', 'name email status')
     .sort({ isVerified: 1, createdAt: -1 })));
 });
@@ -114,6 +122,18 @@ const listMentors = asyncHandler(async (req, res) => {
 const verifyMentor = asyncHandler(async (req, res) => {
   const profile = await MentorProfile.findByIdAndUpdate(req.params.id, { isVerified: req.body.isVerified }, { new: true });
   if (!profile) throw ApiError.notFound('Mentor profile not found');
+  const user = await User.findById(profile.user).select('email name role');
+  if (user) {
+    await logAction(req, req.body.isVerified ? 'verify_mentor' : 'unverify_mentor', user);
+    const approved = Boolean(req.body.isVerified);
+    const title = approved ? 'Your mentor profile is approved' : 'Your mentor profile is no longer verified';
+    const text = approved
+      ? 'Startups can now find you and book your sessions. Make sure your session types and weekly availability are set.'
+      : 'Your profile is hidden from startups until it is verified again. Contact support if you think this is a mistake.';
+    await notify(user._id, { type: 'verification', title, body: text, link: '/mentor/profile' });
+    sendEmail({ to: user.email, subject: title, text: `Hi ${user.name},\n\n${text}\n\n${config.clientUrl}/login` })
+      .catch((err) => console.error(`[admin] mentor verification email to ${user.email} failed: ${err.message}`));
+  }
   res.json({ success: true, data: profile });
 });
 
@@ -136,10 +156,38 @@ const setUserStatus = asyncHandler(async (req, res) => {
   if (user.role === 'admin') throw ApiError.forbidden('Admins are managed with scripts/createAdmin.js');
   if (user.status === 'invited') throw ApiError.badRequest('Invited seats are managed by the incubator head');
 
-  const update = { status: req.body.status };
-  if (req.body.status === 'suspended') update.$inc = { tokenVersion: 1 };
+  const suspending = req.body.status === 'suspended';
+  const update = suspending
+    ? { status: 'suspended', suspension: { reason: req.body.reason, at: new Date(), by: req.user._id }, $inc: { tokenVersion: 1 } }
+    : { status: 'active', $unset: { suspension: '' } };
   const updated = await User.findByIdAndUpdate(user._id, update, { new: true });
+  await logAction(req, suspending ? 'suspend' : 'reactivate', user, req.body.reason);
+  const text = suspending
+    ? `Your Startup Toolkit account has been suspended.${req.body.reason ? ` Reason: ${req.body.reason}` : ''}\nContact support if you think this is a mistake.`
+    : 'Your Startup Toolkit account is active again. You can sign in.';
+  sendEmail({ to: user.email, subject: suspending ? 'Your account has been suspended' : 'Your account is active again', text })
+    .catch((err) => console.error(`[admin] status email to ${user.email} failed: ${err.message}`));
   res.json({ success: true, data: updated });
+});
+
+// DELETE /api/admin/users/:id  { confirmEmail }  Permanent. Needs the user's email typed back as confirmation.
+const deleteUser = asyncHandler(async (req, res) => {
+  if (req.params.id === String(req.user._id)) throw ApiError.badRequest("You can't delete your own account");
+  const user = await User.findById(req.params.id);
+  if (!user) throw ApiError.notFound('User not found');
+  if (String(req.body.confirmEmail || '').trim().toLowerCase() !== user.email) {
+    throw ApiError.badRequest("Type the user's email exactly to confirm the deletion").withCode('CONFIRMATION_MISMATCH');
+  }
+  await removal.deleteUser(user);
+  await logAction(req, 'delete', user, req.body.reason);
+  res.json({ success: true, message: 'User and their data were deleted' });
+});
+
+// GET /api/admin/actions?target=  recent admin actions on accounts
+const listActions = asyncHandler(async (req, res) => {
+  const filter = req.query.target ? { target: req.query.target } : {};
+  const rows = await AdminAction.find(filter).sort({ createdAt: -1 }).limit(100).populate('admin', 'name').lean();
+  res.json({ success: true, data: rows });
 });
 
 // ---------- Startups ----------
@@ -205,6 +253,7 @@ const setInvestorActive = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  deleteUser, listActions,
   getStats,
   listIncubators,
   getIncubator,

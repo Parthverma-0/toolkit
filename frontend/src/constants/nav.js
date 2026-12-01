@@ -14,6 +14,7 @@ export const STARTUP_NAV = [
   { to: '/startup/investors', label: 'Investors', icon: Users },
   { to: '/startup/grants', label: 'Grants', icon: Sprout },
   { to: '/startup/events', label: 'Events', icon: CalendarDays },
+  { to: '/startup/notifications', label: 'Notifications', icon: Bell },
   { to: '/startup/profile', label: 'Profile', icon: User },
   { to: '/support', label: 'Help & Support', icon: LifeBuoy },
 ]
@@ -27,6 +28,7 @@ export const MENTOR_NAV = [
   { to: '/mentor/series', label: 'Series', icon: Layers },
   { to: '/mentor/earnings', label: 'Earnings', icon: Wallet },
   { to: '/mentor/events', label: 'Events', icon: CalendarDays },
+  { to: '/mentor/notifications', label: 'Notifications', icon: Bell },
   { to: '/mentor/profile', label: 'Profile', icon: User },
   { to: '/support', label: 'Help & Support', icon: LifeBuoy },
 ]
@@ -44,8 +46,12 @@ export const INVESTOR_NAV = [
 ]
 
 export const ADMIN_NAV = [
-  { to: '/admin', label: 'Investors', icon: ShieldCheck, end: true },
-  { to: '/admin/activity', label: 'Activity', icon: Activity },
+  { to: '/admin', label: 'Overview', icon: House, end: true },
+  { heading: 'People' },
+  { to: '/admin/activity', label: 'Users & activity', icon: Activity },
+  { to: '/admin/mentors', label: 'Mentors', icon: GraduationCap },
+  { to: '/admin/investors', label: 'Investors', icon: ShieldCheck },
+  { heading: 'Money and help' },
   { to: '/admin/payments', label: 'Payments', icon: Wallet },
   { to: '/admin/support', label: 'Support', icon: LifeBuoy },
 ]

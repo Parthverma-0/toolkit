@@ -20,6 +20,8 @@ const getPricing = (req, res) => res.json({
     eventFeePercent: pricing.EVENT_FEE_PERCENT,
     eventMin: pricing.EVENT_MIN_PRICE,
     eventMax: pricing.EVENT_MAX_PRICE,
+    sessionFeePercent: pricing.PLATFORM_FEE_PERCENT,
+    offeringMax: pricing.OFFERING_MAX_PRICE,
     enabled: razorpay.isConfigured(),
   },
 });
@@ -47,6 +49,11 @@ const createEventOrder = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: await payments.startEventPayment({ user: req.user, eventId: req.body.eventId }) });
 });
 
+// POST /api/payments/session-orders { sessionId }
+const createSessionOrder = asyncHandler(async (req, res) => {
+  res.status(201).json({ success: true, data: await payments.startSessionPayment({ user: req.user, sessionId: req.body.sessionId }) });
+});
+
 // POST /api/payments/verify { razorpay_order_id, razorpay_payment_id, razorpay_signature }
 const verify = asyncHandler(async (req, res) => {
   const payment = await payments.confirmCheckout(req.user, {
@@ -56,7 +63,7 @@ const verify = asyncHandler(async (req, res) => {
   });
   res.json({
     success: true,
-    data: { paymentId: payment._id, purpose: payment.purpose, status: payment.status, video: payment.meta?.video, series: payment.meta?.series, event: payment.meta?.event },
+    data: { paymentId: payment._id, purpose: payment.purpose, status: payment.status, video: payment.meta?.video, series: payment.meta?.series, event: payment.meta?.event, session: payment.meta?.session },
   });
 });
 
@@ -77,5 +84,5 @@ const webhook = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  getPricing, createToolOrder, createVideoOrder, createSeriesOrder, createEventOrder, verify, listMine, webhook,
+  getPricing, createToolOrder, createVideoOrder, createSeriesOrder, createEventOrder, createSessionOrder, verify, listMine, webhook,
 };

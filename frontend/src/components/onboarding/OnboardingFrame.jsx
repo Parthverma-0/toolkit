@@ -145,7 +145,7 @@ export function SuccessPanel({ title, children, to, cta, media }) {
   return (
     <div className="py-10 text-center">
       {media}
-      <h2 className="mt-6 font-display text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-ink">{title}</h2>
+      <h2 className="mt-6 font-display text-2xl leading-tight sm:text-[28px] font-extrabold tracking-[-0.02em] text-ink">{title}</h2>
       <p className="mx-auto mt-2 max-w-md text-[17px] leading-6 text-ink-soft">{children}</p>
       <button type="button" onClick={go} disabled={busy} className={`mt-8 ${PRIMARY_BTN}`}>{busy ? 'Opening...' : cta}</button>
     </div>

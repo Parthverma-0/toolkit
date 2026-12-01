@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Badge, Card } from '../../components/dashboard/Card.jsx'
 import AvailabilityEditor from '../../components/dashboard/AvailabilityEditor.jsx'
 import MultiToggle from '../../components/dashboard/MultiToggle.jsx'
+import OfferingsEditor from '../../components/dashboard/OfferingsEditor.jsx'
 import { Button, Detail, Drawer, PageHeader, useToast } from '../../components/dashboard/ui.jsx'
 import { Field, Textarea, TextInput } from '../../components/ui/Field.jsx'
 import Async from '../../components/dashboard/Async.jsx'
@@ -14,7 +15,9 @@ import { humanize } from '../../utils/format.js'
 
 const EXPERTISE = VIDEO_CATEGORIES.filter((c) => c !== 'other').map((c) => ({ id: c, label: humanize(c) }))
 
-const BLANK = { designation: '', organization: '', yearsOfExperience: '', bio: '', expertise: [], sectors: [], linkedin: '', website: '', availability: [] }
+const BLANK = { designation: '', organization: '', yearsOfExperience: '', bio: '', expertise: [], sectors: [], linkedin: '', website: '', availability: [], offerings: [] }
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : null)
+const Link = ({ href }) => (safeUrl(href) ? <a href={safeUrl(href)} target="_blank" rel="noreferrer" className="text-brand hover:underline">{href}</a> : href)
 
 export default function MentorProfile() {
   const state = useApi(() => get('/mentors/me/profile').then((r) => ({ ...BLANK, ...(r.data ?? {}) })))
@@ -57,6 +60,14 @@ function ProfileView({ profile, setProfile }) {
       setSaving(false)
     }
   }
+  // Saved straight away; OfferingsEditor shows the message if this throws
+  const changeOfferings = async (next) => {
+    try {
+      await persist({ offerings: next.map(({ _id, ...o }) => (_id ? { _id, ...o } : o)) }, 'Session types saved')
+    } catch (err) {
+      throw new Error(errorMessage(err))
+    }
+  }
   const changeAvailability = async (next) => {
     try {
       await persist({ availability: next }, 'Availability saved')
@@ -83,15 +94,24 @@ function ProfileView({ profile, setProfile }) {
           <div className="mt-5 flex flex-wrap gap-1.5">{(profile.expertise ?? []).map((e) => <Badge key={e} tone="brand">{humanize(e)}</Badge>)}</div>
           <dl className="mt-6 grid gap-2 border-t border-line pt-5">
             <Detail label="Sectors">{(profile.sectors ?? []).map((s) => SECTORS.find((x) => x.id === s)?.label).join(', ')}</Detail>
-            <Detail label="LinkedIn">{profile.linkedin}</Detail>
-            <Detail label="Website">{profile.website}</Detail>
+            <Detail label="LinkedIn"><Link href={profile.linkedin} /></Detail>
+            <Detail label="Website"><Link href={profile.website} /></Detail>
           </dl>
         </Card>
 
-        <Card title="Weekly availability">
-          <p className="mb-4 text-sm text-ink-soft">Founders can only request sessions inside these slots.</p>
-          <AvailabilityEditor value={availability} onChange={changeAvailability} />
-          {slots.length === 0 && <p className="mt-3 text-xs text-amber-700">With no slots, founders cannot request sessions.</p>}
+        <div className="grid content-start gap-6">
+          <Card title="Weekly availability">
+            <p className="mb-4 text-sm text-ink-soft">Founders can only request sessions inside these slots.</p>
+            <AvailabilityEditor value={availability} onChange={changeAvailability} />
+            {slots.length === 0 && <p className="mt-3 text-xs text-amber-700">With no slots, founders cannot find or book you.</p>}
+          </Card>
+        </div>
+
+        <Card title="Session types and prices" className="lg:col-span-2">
+          <p className="mb-4 text-sm text-ink-soft">Each type is a topic you mentor on, for a set time and a set price. Founders book one of these. Paid sessions are paid by the founder after you confirm; the platform keeps a share of the fee.</p>
+          <OfferingsEditor value={profile.offerings ?? []} onChange={changeOfferings} />
+          {(profile.offerings ?? []).length === 0 && <p className="mt-3 text-xs text-amber-700">With no session types, founders cannot find or book you.</p>}
+          {!profile.isVerified && <p className="mt-3 text-xs text-amber-700">Founders can see you only after the Startup Toolkit team approves your profile. You will get a notification and an email.</p>}
         </Card>
       </div>
 

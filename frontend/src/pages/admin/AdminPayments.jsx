@@ -23,7 +23,7 @@ export default function AdminPayments() {
 
 function Overview({ data, payouts, reload }) {
   const toast = useToast()
-  const { totals, mentors } = data
+  const { totals, mentors, refundsDue = [] } = data
   const [paying, setPaying] = useState(null)
   const [form, setForm] = useState({ amount: '', reference: '', note: '' })
   const [error, setError] = useState('')
@@ -50,17 +50,44 @@ function Overview({ data, payouts, reload }) {
     }
   }
 
+  const refunded = async (id) => {
+    try {
+      await post(`/admin/payments/sessions/${id}/refunded`, {})
+      toast('Marked as refunded')
+      reload()
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    }
+  }
+
   const details = (p = {}) => [p.accountHolder, p.upiId && `UPI ${p.upiId}`, p.bankName, p.accountNumber && `A/c ${p.accountNumber}`, p.ifsc].filter(Boolean)
 
   return (
     <div>
-      <PageHeader title="Payments" subtitle="Tool report payments, video sales, the 20% platform fee and mentor payouts." />
+      <PageHeader title="Payments" subtitle="Tool report payments, video, event and mentoring sales, platform fees and mentor payouts." />
       <div className="mb-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <Card><Stat value={money(totals.toolRevenue)} label={`Tool reports (${totals.toolReports})`} /></Card>
         <Card><Stat value={money(totals.videoSales)} label="Video sales" /></Card>
         <Card><Stat value={money(totals.platformFee)} label="Platform fee kept (video)" /></Card>
         <Card><Stat value={money(totals.owedToMentors)} label="Owed to mentors" /></Card>
       </div>
+
+      {refundsDue.length > 0 && (
+        <Card title="Refunds due" className="mb-6">
+          <p className="mb-3 text-sm text-ink-soft">Paid mentoring sessions that were cancelled. Refund the startup in the Razorpay dashboard, then mark it here; the mentor's earning is reversed.</p>
+          <ul className="divide-y divide-line">
+            {refundsDue.map((r) => (
+              <li key={r._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ink">{r.topic} · {money(r.price)}</p>
+                  <p className="text-xs text-ink-soft">{r.startup?.name} with {r.mentor?.name} · {formatDate(r.scheduledAt)}{r.payment?.razorpayPaymentId ? ` · ${r.payment.razorpayPaymentId}` : ''}</p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={() => refunded(r._id)}>Mark refunded</Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card title="Mentor balances">
         {mentors.length === 0 ? <Empty>No video has been sold yet.</Empty> : (
