@@ -3,7 +3,7 @@ import OnboardingFrame, { ReviewBlock, StepHeading, StepNav, SuccessPanel } from
 import MultiToggle from '../../components/dashboard/MultiToggle.jsx'
 import { Detail } from '../../components/dashboard/ui.jsx'
 import { ErrorText, Field, Textarea, TextInput } from '../../components/ui/Field.jsx'
-import { SECTORS } from '../../constants/startup.js'
+import { SECTORS, normalizePhone } from '../../constants/startup.js'
 import { VIDEO_CATEGORIES, WEEKDAYS } from '../../constants/enums.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import Avatar from '../../components/dashboard/Avatar.jsx'
@@ -17,13 +17,15 @@ const STEPS = [
   { title: 'Review', description: 'Check everything and submit' },
 ]
 const EXPERTISE = VIDEO_CATEGORIES.filter((c) => c !== 'other').map((c) => ({ id: c, label: humanize(c) }))
-const EMPTY = { photo: null, name: '', designation: '', organization: '', yearsOfExperience: '', bio: '', linkedin: '', website: '', expertise: [], sectors: [], availability: [] }
+const EMPTY = { photo: null, name: '', phone: '', designation: '', organization: '', yearsOfExperience: '', bio: '', linkedin: '', website: '', expertise: [], sectors: [], availability: [] }
 
 function validate(step, f) {
   const e = {}
   if (step === 0) {
     if (!f.photo) e.photo = 'Add a profile photo. Founders choose mentors by it.'
     if (!f.name.trim()) e.name = 'Enter your name'
+    if (!f.phone.trim()) e.phone = 'Enter your mobile number'
+    else if (!normalizePhone(f.phone)) e.phone = 'Enter a valid 10-digit mobile number'
     if (!f.designation.trim()) e.designation = 'Enter your designation'
     if (!f.organization.trim()) e.organization = 'Enter your organisation'
     if (f.yearsOfExperience === '' || +f.yearsOfExperience < 0) e.yearsOfExperience = 'Enter years of experience'
@@ -68,6 +70,7 @@ export default function MentorOnboarding() {
     try {
       await put('/mentors/me/profile', toFormData({
         photo: form.photo,
+        phone: normalizePhone(form.phone),
         designation: form.designation.trim(),
         organization: form.organization.trim(),
         yearsOfExperience: Number(form.yearsOfExperience),
@@ -127,6 +130,13 @@ export default function MentorOnboarding() {
                   <Field label="Full name" htmlFor="mname" required hint="From your Google account">
                     <TextInput id="mname" value={form.name} readOnly className="bg-sidebar" />
                   </Field>
+                  <Field label="Mobile number" htmlFor="mphone" required error={errors.phone} hint="Only the FounderSpace team sees this.">
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-ink-soft">+91</span>
+                    <TextInput id="mphone" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} placeholder="98765 43210"
+                      error={errors.phone} className="pl-12!" onChange={(e) => set({ phone: e.target.value })} />
+                  </div>
+                </Field>
                   <Field label="Designation" htmlFor="mdes" required error={errors.designation}>
                     <TextInput id="mdes" value={form.designation} error={errors.designation} placeholder="Partner" onChange={(e) => set({ designation: e.target.value })} />
                   </Field>
@@ -171,6 +181,7 @@ export default function MentorOnboarding() {
                 <ReviewBlock title="Professional details" onEdit={() => goTo(0)}>
                   <Detail label="Photo">{photoPreview && <Avatar src={photoPreview} name={form.name} size={56} />}</Detail>
                   <Detail label="Name">{form.name}</Detail>
+                  <Detail label="Mobile">{normalizePhone(form.phone)}</Detail>
                   <Detail label="Role">{form.designation}, {form.organization}</Detail>
                   <Detail label="Experience">{form.yearsOfExperience} years</Detail>
                   <Detail label="Bio">{form.bio}</Detail>

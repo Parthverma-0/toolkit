@@ -44,7 +44,7 @@ const sendOtp = async ({ userId, channel, target }) => {
     const user = await User.findById(userId).select('name');
     await sendEmail({ to: target, ...verificationCode({ name: user?.name, code, ttlMinutes: config.otp.ttlMinutes }) });
   } else {
-    await sendSms({ to: target, text: `Your Startup Toolkit verification code is ${code}. It is valid for ${config.otp.ttlMinutes} minutes. Do not share it with anyone.` });
+    await sendSms({ to: target, text: `Your FounderSpace verification code is ${code}. It is valid for ${config.otp.ttlMinutes} minutes. Do not share it with anyone.` });
   }
 
   return { expiresInSeconds: config.otp.ttlMinutes * 60 };

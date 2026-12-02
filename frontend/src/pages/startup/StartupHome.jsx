@@ -55,7 +55,7 @@ function HomeView({ data }) {
             <h1 className="font-display text-4xl leading-[1.1] font-extrabold tracking-[-0.03em] text-ink sm:text-[44px]">
               Welcome{firstName ? `, ${firstName}` : ''}
             </h1>
-            <p className="mt-2.5 text-lg text-ink-soft">Explore Startup Toolkit. Add your startup details when you are ready to use the tools.</p>
+            <p className="mt-2.5 text-lg text-ink-soft">Explore FounderSpace. Add your startup details when you are ready to use the tools.</p>
           </header>
           <section className="flex flex-wrap items-center justify-between gap-5 rounded-xl border border-brand/30 bg-brand-soft px-6 py-5">
             <div className="max-w-2xl">

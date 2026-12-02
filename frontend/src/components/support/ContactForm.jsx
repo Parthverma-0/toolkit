@@ -6,13 +6,13 @@ import { errorMessage, fieldErrors, post } from '../../api/client.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { TICKET_CATEGORIES } from '../../constants/support.js'
 
-// Sends a message to the Startup Toolkit team. Name and email are prefilled for signed-in users.
+// Sends a message to the FounderSpace team. Name and email are prefilled for signed-in users.
 // `compact` is the narrow variant used inside the chat window.
 export default function ContactForm({ compact = false, source = 'support_page', initialMessage = '', onDone }) {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const [form, setForm] = useState({
-    name: user?.name || '', email: user?.email || '', category: 'other', subject: '', message: initialMessage,
+    name: user?.name || '', email: user?.email || '', category: '', subject: '', message: initialMessage,
   })
   const [errors, setErrors] = useState({})
   const [sending, setSending] = useState(false)
@@ -25,6 +25,8 @@ export default function ContactForm({ compact = false, source = 'support_page', 
     const next = {}
     if (!form.name.trim()) next.name = 'Enter your name'
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = 'Enter a valid email'
+    if (!form.category) next.category = 'Choose a topic'
+    if (!form.subject.trim()) next.subject = 'Enter a subject'
     if (form.message.trim().length < 5) next.message = 'Tell us a little more'
     setErrors(next)
     if (Object.keys(next).length) return
@@ -33,7 +35,7 @@ export default function ContactForm({ compact = false, source = 'support_page', 
     try {
       await post('/support/tickets', {
         name: form.name.trim(), email: form.email.trim(), category: form.category,
-        subject: form.subject.trim() || undefined, message: form.message.trim(), source, page: pathname,
+        subject: form.subject.trim(), message: form.message.trim(), source, page: pathname,
       })
       setSent(true)
       onDone?.()
@@ -66,16 +68,14 @@ export default function ContactForm({ compact = false, source = 'support_page', 
           <TextInput id="sp-email" type="email" value={form.email} onChange={set('email')} error={errors.email} autoComplete="email" />
         </Field>
       </div>
-      {!compact && (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Topic" htmlFor="sp-cat">
-            <Select id="sp-cat" value={form.category} onChange={set('category')} options={TICKET_CATEGORIES} />
-          </Field>
-          <Field label="Subject" htmlFor="sp-subject" optional>
-            <TextInput id="sp-subject" value={form.subject} onChange={set('subject')} maxLength={200} />
-          </Field>
-        </div>
-      )}
+      <div className={compact ? 'space-y-3' : 'grid gap-5 sm:grid-cols-2'}>
+        <Field label="Topic" htmlFor="sp-cat" required error={errors.category}>
+          <Select id="sp-cat" value={form.category} onChange={set('category')} options={TICKET_CATEGORIES} placeholder="Choose a topic" error={errors.category} />
+        </Field>
+        <Field label="Subject" htmlFor="sp-subject" required error={errors.subject}>
+          <TextInput id="sp-subject" value={form.subject} onChange={set('subject')} maxLength={200} error={errors.subject} />
+        </Field>
+      </div>
       <Field label="How can we help?" htmlFor="sp-msg" required error={errors.message}>
         <Textarea id="sp-msg" rows={compact ? 3 : 6} value={form.message} onChange={set('message')} error={errors.message} maxLength={4000}
           placeholder="Describe what you were trying to do and what happened." />

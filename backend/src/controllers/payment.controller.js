@@ -4,6 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const pricing = require('../config/pricing');
 const payments = require('../services/payment.service');
 const razorpay = require('../services/razorpay.service');
+const couponService = require('../services/coupon.service');
 const { findTool } = require('../config/tools');
 
 // GET /api/payments/pricing
@@ -11,6 +12,7 @@ const getPricing = (req, res) => res.json({
   success: true,
   data: {
     toolReport: pricing.TOOL_REPORT_PRICE,
+    toolPremium: pricing.TOOL_PREMIUM_PRICE,
     videoMin: pricing.VIDEO_MIN_PRICE,
     videoMax: pricing.VIDEO_MAX_PRICE,
     seriesMax: pricing.SERIES_MAX_PRICE,
@@ -26,32 +28,40 @@ const getPricing = (req, res) => res.json({
   },
 });
 
+// POST /api/payments/coupons/validate { code, purpose, amount }  - preview of what a coupon takes off
+const validateCoupon = asyncHandler(async (req, res) => {
+  const { coupon, discount, final } = await couponService.quote({
+    user: req.user, code: req.body.code, purpose: req.body.purpose, amount: req.body.amount === undefined ? undefined : Number(req.body.amount),
+  });
+  res.json({ success: true, data: { code: coupon.code, description: coupon.description, discountType: coupon.discountType, value: coupon.value, discount, final } });
+});
+
 // POST /api/payments/tool-orders { toolType }
 // Answers either a Razorpay order to open in Checkout, or { credit } when an earlier payment is unspent
 const createToolOrder = asyncHandler(async (req, res) => {
   const tool = findTool(req.body.toolType);
   if (!tool) throw ApiError.notFound('Tool not found');
-  res.status(201).json({ success: true, data: await payments.startToolPayment({ user: req.user, tool }) });
+  res.status(201).json({ success: true, data: await payments.startToolPayment({ user: req.user, tool, couponCode: req.body.couponCode }) });
 });
 
 // POST /api/payments/video-orders { videoId }
 const createVideoOrder = asyncHandler(async (req, res) => {
-  res.status(201).json({ success: true, data: await payments.startVideoPayment({ user: req.user, videoId: req.body.videoId }) });
+  res.status(201).json({ success: true, data: await payments.startVideoPayment({ user: req.user, videoId: req.body.videoId, couponCode: req.body.couponCode }) });
 });
 
 // POST /api/payments/series-orders { seriesId }
 const createSeriesOrder = asyncHandler(async (req, res) => {
-  res.status(201).json({ success: true, data: await payments.startSeriesPayment({ user: req.user, seriesId: req.body.seriesId }) });
+  res.status(201).json({ success: true, data: await payments.startSeriesPayment({ user: req.user, seriesId: req.body.seriesId, couponCode: req.body.couponCode }) });
 });
 
 // POST /api/payments/event-orders { eventId }
 const createEventOrder = asyncHandler(async (req, res) => {
-  res.status(201).json({ success: true, data: await payments.startEventPayment({ user: req.user, eventId: req.body.eventId }) });
+  res.status(201).json({ success: true, data: await payments.startEventPayment({ user: req.user, eventId: req.body.eventId, couponCode: req.body.couponCode }) });
 });
 
 // POST /api/payments/session-orders { sessionId }
 const createSessionOrder = asyncHandler(async (req, res) => {
-  res.status(201).json({ success: true, data: await payments.startSessionPayment({ user: req.user, sessionId: req.body.sessionId }) });
+  res.status(201).json({ success: true, data: await payments.startSessionPayment({ user: req.user, sessionId: req.body.sessionId, couponCode: req.body.couponCode }) });
 });
 
 // POST /api/payments/verify { razorpay_order_id, razorpay_payment_id, razorpay_signature }
@@ -84,5 +94,5 @@ const webhook = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  getPricing, createToolOrder, createVideoOrder, createSeriesOrder, createEventOrder, createSessionOrder, verify, listMine, webhook,
+  getPricing, validateCoupon, createToolOrder, createVideoOrder, createSeriesOrder, createEventOrder, createSessionOrder, verify, listMine, webhook,
 };

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CouponBox from '../../components/dashboard/CouponBox.jsx'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { Card, Empty } from '../../components/dashboard/Card.jsx'
@@ -42,11 +43,12 @@ function useBuy(onDone) {
   const { user } = useAuth()
   const { requireProfile } = useStartupProfile()
   const [busy, setBusy] = useState(false)
+  const [coupon, setCoupon] = useState('')
 
   const buy = (kind, id) => requireProfile(async () => {
     setBusy(true)
     try {
-      const order = (await post(`/payments/${kind}-orders`, { [`${kind}Id`]: id })).data
+      const order = (await post(`/payments/${kind}-orders`, { [`${kind}Id`]: id, couponCode: coupon || undefined })).data
       await payForOrder(order, { name: user?.name, email: user?.email })
       toast('Payment received. It is unlocked.')
       onDone?.()
@@ -58,7 +60,7 @@ function useBuy(onDone) {
     }
   }, 'video')
 
-  return { buy, busy }
+  return { buy, busy, coupon, setCoupon }
 }
 
 export default function Videos() {
@@ -131,7 +133,7 @@ function SeriesList() {
 export function SeriesDetail() {
   const { id } = useParams()
   const state = useApi(() => get(`/series/${id}`).then((r) => r.data), [id])
-  const { buy, busy } = useBuy(state.reload)
+  const { buy, busy, coupon, setCoupon } = useBuy(state.reload)
   return (
     <div>
       <Link to="/startup/videos" className="text-sm font-medium text-brand hover:text-brand-dark">Back to videos</Link>
@@ -165,8 +167,9 @@ export function SeriesDetail() {
                     {s.separatePrice > s.price && (
                       <p className="mt-1 text-sm text-ink-soft">Separately: {formatINR(s.separatePrice)}. You save {formatINR(s.separatePrice - s.price)}.</p>
                     )}
-                    <Button className="mt-5 w-full" disabled={busy} onClick={() => buy('series', s._id)}>
-                      {busy ? 'Opening payment...' : `Buy series for ${formatINR(s.price)}`}
+                    <div className="mt-4"><CouponBox purpose="series" amount={s.price} value={coupon} onChange={setCoupon} disabled={busy} /></div>
+                    <Button className="mt-4 w-full" disabled={busy} onClick={() => buy('series', s._id)}>
+                      {busy ? 'Opening payment...' : coupon ? 'Buy series' : `Buy series for ${formatINR(s.price)}`}
                     </Button>
                     <p className="mt-3 text-xs text-ink-soft">Secure payment by Razorpay. Lifetime access.</p>
                   </>
@@ -195,15 +198,16 @@ export function VideoDetail() {
 
 function LockedPanel({ video, reload }) {
   const navigate = useNavigate()
-  const { buy, busy } = useBuy(reload)
+  const { buy, busy, coupon, setCoupon } = useBuy(reload)
   return (
     <div className="relative grid aspect-video w-full place-items-center overflow-hidden rounded-2xl bg-ink p-6 text-center text-white">
       {video.thumbnailUrl && <img src={fileUrl(video.thumbnailUrl)} alt="" className="absolute inset-0 size-full object-cover opacity-25 blur-[2px]" />}
       <div className="relative max-w-sm">
         <Lock size={30} className="mx-auto" aria-hidden="true" />
         <p className="mt-3 text-lg font-bold">This is a premium video</p>
+        <div className="mt-4 rounded-lg bg-white p-3 text-left text-ink"><CouponBox purpose="video" amount={video.price} value={coupon} onChange={setCoupon} disabled={busy} /></div>
         <Button className="mt-4" disabled={busy} onClick={() => buy('video', video._id)}>
-          {busy ? 'Opening payment...' : `Buy for ${formatINR(video.price)}`}
+          {busy ? 'Opening payment...' : coupon ? 'Buy now' : `Buy for ${formatINR(video.price)}`}
         </Button>
         {video.series?.map((s) => (
           <button key={s._id} type="button" onClick={() => navigate(`/startup/series/${s._id}`)}

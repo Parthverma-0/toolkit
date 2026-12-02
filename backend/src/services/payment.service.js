@@ -1,5 +1,5 @@
-// Orders, confirmation and fulfilment for everything sold on Startup Toolkit:
-// AI tool reports (Rs 200 each) and mentor videos / series (platform keeps 20%).
+// Orders, confirmation and fulfilment for everything sold on FounderSpace:
+// AI tool reports (Rs 199 each, Rs 599 for financial projections and pitch deck review) and mentor videos / series (platform keeps 20%).
 const {
   Payment, Purchase, Video, VideoSeries, Startup, Event, EventRegistration, User, MentoringSession,
 } = require('../models');
@@ -8,6 +8,7 @@ const mongoose = require('mongoose');
 const config = require('../config');
 const razorpay = require('./razorpay.service');
 const pricing = require('../config/pricing');
+const couponService = require('./coupon.service');
 const ApiError = require('../utils/ApiError');
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -18,15 +19,36 @@ const splitAmount = (amount, percent = pricing.PLATFORM_FEE_PERCENT) => {
   return { feePercent: percent, platformFee, mentorEarning: round2(amount - platformFee) };
 };
 
-async function startPayment({ user, purpose, amount, description, meta }) {
+// Split a payment between mentor and platform. The mentor earns their share of the LIST price even when a coupon
+// lowered what the buyer paid, so the platform fee absorbs the discount (and can be small or negative).
+const splitPayment = (payment, percent = pricing.PLATFORM_FEE_PERCENT) => {
+  const base = splitAmount(payment.originalAmount || payment.amount, percent);
+  return { feePercent: percent, mentorEarning: base.mentorEarning, platformFee: round2(payment.amount - base.mentorEarning) };
+};
+
+async function startPayment({
+  user, purpose, amount: listPrice, description, meta, couponCode,
+}) {
   if (!razorpay.isConfigured()) throw razorpay.notConfigured();
+  // A coupon lowers what the buyer pays; the list price is kept so mentors are still paid on it
+  let amount = listPrice;
+  let couponInfo = {};
+  if (couponCode) {
+    const q = await couponService.quote({
+      user, code: couponCode, purpose, amount: listPrice,
+    });
+    amount = q.final;
+    couponInfo = {
+      originalAmount: listPrice, discount: q.discount, coupon: q.coupon._id, couponCode: q.coupon.code,
+    };
+  }
   const order = await razorpay.createOrder({
     amountRupees: amount,
     receipt: `tk_${Date.now()}_${String(user._id).slice(-6)}`,
     notes: { purpose, user: String(user._id), ...Object.fromEntries(Object.entries(meta || {}).map(([k, v]) => [k, String(v)])) },
   });
   const payment = await Payment.create({
-    user: user._id, purpose, amount, description, meta, razorpayOrderId: order.id,
+    user: user._id, purpose, amount, description, meta, razorpayOrderId: order.id, ...couponInfo,
   });
   return {
     keyId: config.razorpay.keyId,
@@ -46,11 +68,11 @@ const findUnusedToolPayment = (user, toolType) => Payment.findOne({
   user: user._id, purpose: 'tool_report', 'meta.toolType': toolType, status: 'paid', consumedAt: null,
 }).sort({ paidAt: 1 });
 
-async function startToolPayment({ user, tool }) {
+async function startToolPayment({ user, tool, couponCode }) {
   const credit = await findUnusedToolPayment(user, tool.type);
   if (credit) return { credit: credit._id, amount: credit.amount };
   return startPayment({
-    user, purpose: 'tool_report', amount: pricing.TOOL_REPORT_PRICE, description: `${tool.name} report`, meta: { toolType: tool.type },
+    user, purpose: 'tool_report', amount: pricing.toolPrice(tool.type), description: `${tool.name} report`, meta: { toolType: tool.type }, couponCode,
   });
 }
 
@@ -64,7 +86,7 @@ async function claimToolPayment({ user, toolType, paymentId }) {
     { new: true },
   );
   if (!payment) {
-    throw new ApiError(402, `Payment of Rs ${pricing.TOOL_REPORT_PRICE} is required to generate a report.`).withCode('PAYMENT_REQUIRED');
+    throw new ApiError(402, `Payment of Rs ${pricing.toolPrice(toolType)} is required to generate a report.`).withCode('PAYMENT_REQUIRED');
   }
   return payment;
 }
@@ -97,28 +119,28 @@ async function accessibleVideoIds(userId, videos) {
   return owned;
 }
 
-async function startVideoPayment({ user, videoId }) {
+async function startVideoPayment({ user, videoId, couponCode }) {
   const video = await Video.findOne({ _id: videoId, status: 'published' });
   if (!video) throw ApiError.notFound('Video not found');
   if (!video.price) throw ApiError.badRequest('This video is free');
   if (await hasVideoAccess(user._id, video)) throw ApiError.conflict('You already have access to this video');
   return startPayment({
-    user, purpose: 'video', amount: video.price, description: video.title, meta: { video: video._id },
+    user, purpose: 'video', amount: video.price, description: video.title, meta: { video: video._id }, couponCode,
   });
 }
 
-async function startSeriesPayment({ user, seriesId }) {
+async function startSeriesPayment({ user, seriesId, couponCode }) {
   const series = await VideoSeries.findOne({ _id: seriesId, status: 'published' });
   if (!series) throw ApiError.notFound('Series not found');
   if (await Purchase.exists({ buyer: user._id, series: series._id })) throw ApiError.conflict('You already own this series');
   return startPayment({
-    user, purpose: 'series', amount: series.price, description: `${series.title} (series)`, meta: { series: series._id },
+    user, purpose: 'series', amount: series.price, description: `${series.title} (series)`, meta: { series: series._id }, couponCode,
   });
 }
 
 // ---- paid events ---------------------------------------------------------------------------
 
-async function startEventPayment({ user, eventId }) {
+async function startEventPayment({ user, eventId, couponCode }) {
   const event = await Event.findOne({ _id: eventId, status: 'published', ...(await events.visibilityFilter(user)) });
   if (!event) throw ApiError.notFound('Event not found');
   if (!event.price) throw ApiError.badRequest('This event is free. Register directly.');
@@ -128,13 +150,13 @@ async function startEventPayment({ user, eventId }) {
   }
   if (event.capacity && (await events.registeredCount(event._id)) >= event.capacity) throw ApiError.conflict('This event is full');
   return startPayment({
-    user, purpose: 'event', amount: event.price, description: `${event.title} (ticket)`, meta: { event: event._id },
+    user, purpose: 'event', amount: event.price, description: `${event.title} (ticket)`, meta: { event: event._id }, couponCode,
   });
 }
 
 // ---- mentoring sessions --------------------------------------------------------------------
 
-async function startSessionPayment({ user, sessionId }) {
+async function startSessionPayment({ user, sessionId, couponCode }) {
   const session = await MentoringSession.findById(sessionId);
   if (!session || !user.startup?.equals(session.startup)) throw ApiError.notFound('Session not found');
   if (session.status !== 'confirmed' || session.paymentStatus !== 'pending') {
@@ -142,7 +164,7 @@ async function startSessionPayment({ user, sessionId }) {
   }
   if (session.scheduledAt < new Date()) throw ApiError.badRequest('This session time has already passed');
   return startPayment({
-    user, purpose: 'session', amount: session.price, description: `${session.topic} (mentoring session)`, meta: { session: session._id },
+    user, purpose: 'session', amount: session.price, description: `${session.topic} (mentoring session)`, meta: { session: session._id }, couponCode,
   });
 }
 
@@ -173,7 +195,7 @@ async function fulfilSession(payment) {
       title: session.topic,
       amount: payment.amount,
       payment: payment._id,
-      ...splitAmount(payment.amount),
+      ...splitPayment(payment),
     });
   } catch (err) {
     if (err.code !== 11000) throw err;
@@ -205,6 +227,7 @@ async function fulfilEvent(payment) {
   if (already) return already;
   const event = await Event.findById(payment.meta.event);
   const user = await User.findById(payment.user);
+  const organizer = event && await User.findById(event.organizer).select('role');
   if (!event || !user) {
     console.error('[payment] paid event or buyer no longer exists, refund needed', payment._id);
     return null;
@@ -228,7 +251,7 @@ async function fulfilEvent(payment) {
       title: event.title,
       amount: payment.amount,
       payment: payment._id,
-      ...splitAmount(payment.amount, pricing.EVENT_FEE_PERCENT),
+      ...splitPayment(payment, organizer?.role === 'admin' ? 100 : pricing.EVENT_FEE_PERCENT),
     });
   } catch (err) {
     if (err.code === 11000) return Purchase.findOne({ payment: payment._id });
@@ -259,7 +282,7 @@ async function fulfil(payment) {
       title: item.title,
       amount: payment.amount,
       payment: payment._id,
-      ...splitAmount(payment.amount),
+      ...splitPayment(payment),
     });
   } catch (err) {
     if (err.code === 11000) return Purchase.findOne({ payment: payment._id });

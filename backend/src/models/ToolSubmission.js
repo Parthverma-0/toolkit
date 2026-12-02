@@ -5,7 +5,7 @@ const { TOOL_TYPES } = require('../utils/constants');
 // input/output are flexible because each tool has a different shape.
 const toolSubmissionSchema = new mongoose.Schema(
   {
-    startup: { type: mongoose.Schema.Types.ObjectId, ref: 'Startup', required: true },
+    startup: { type: mongoose.Schema.Types.ObjectId, ref: 'Startup' }, // empty for a mentor's reports
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     toolType: { type: String, enum: TOOL_TYPES, required: true },
     title: { type: String, trim: true },

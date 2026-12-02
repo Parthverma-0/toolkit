@@ -7,6 +7,7 @@ import { Field, Select, Textarea, TextInput } from '../../components/ui/Field.js
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
 import { del, errorMessage, get, patch, post } from '../../api/client.js'
+import ExportButton from '../../components/admin/ExportButton.jsx'
 import { formatDateTime } from '../../utils/format.js'
 import { AUDIENCES, TICKET_CATEGORIES } from '../../constants/support.js'
 
@@ -38,7 +39,7 @@ function TicketDrawer({ ticket, onClose, onSaved }) {
       footer={<Button onClick={save} disabled={saving}>{saving ? 'Saving...' : reply.trim() ? 'Send reply and save' : 'Save'}</Button>}>
       <dl className="space-y-3">
         <Detail label="From">{ticket.name}</Detail>
-        <Detail label="Email"><a className="text-brand underline" href={`mailto:${ticket.email}?subject=${encodeURIComponent(`Re: ${ticket.subject || 'your Startup Toolkit support message'}`)}`}>{ticket.email}</a></Detail>
+        <Detail label="Email"><a className="text-brand underline" href={`mailto:${ticket.email}?subject=${encodeURIComponent(`Re: ${ticket.subject || 'your FounderSpace support message'}`)}`}>{ticket.email}</a></Detail>
         <Detail label="Role">{ticket.role || 'Not signed in'}</Detail>
         <Detail label="Topic">{labelOf(TICKET_CATEGORIES, ticket.category)}</Detail>
         <Detail label="Sent from">{ticket.source === 'chat' ? 'Help chat' : 'Support page'}{ticket.page ? ` (${ticket.page})` : ''}</Detail>
@@ -72,6 +73,7 @@ function Tickets() {
       <div className="mb-5 flex flex-wrap items-center gap-4">
         <Chips options={[{ id: '', label: 'All' }, ...STATUSES]} value={status} onChange={(v) => { setStatus(v); setPage(1) }} />
         <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1) }} placeholder="Search name, email or message" />
+        <ExportButton kind="support" params={{ status: status || undefined, q: term || undefined }} label="Download messages (CSV)" />
       </div>
       <Async state={state}>
         {(d) => (d.items.length === 0 ? <Empty title="No messages">Nothing here yet.</Empty> : (

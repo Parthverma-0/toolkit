@@ -21,8 +21,8 @@ export default function Wordmark({ size = 'lg', className = '' }) {
     <span className={`inline-flex items-center whitespace-nowrap ${s.gap} font-display leading-none font-extrabold tracking-[-0.03em] ${s.text} ${className}`}>
       <Mark size={s.mark} />
       <span>
-        <span className="text-[#0f1b3d]">Startup </span>
-        <span className="text-brand">Toolkit</span>
+        <span className="text-[#0f1b3d]">Founder</span>
+        <span className="text-brand">Space</span>
       </span>
     </span>
   )

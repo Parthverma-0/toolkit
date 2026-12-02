@@ -131,7 +131,7 @@ function SeriesView({ list, videos, reload }) {
                 ))}
               </ul>
             </Field>
-            <Field label="Series price (Rs)" htmlFor="sp" required hint="Minimum Rs 499, maximum Rs 5,000. Startup Toolkit keeps 20%.">
+            <Field label="Series price (Rs)" htmlFor="sp" required hint="Minimum Rs 499, maximum Rs 5,000. FounderSpace keeps 20%.">
               <TextInput id="sp" type="number" min={499} max={5000} step={1} value={draft.price} placeholder="2999"
                 onChange={(e) => setDraft({ ...draft, price: e.target.value === '' ? '' : Number(e.target.value) })} />
             </Field>

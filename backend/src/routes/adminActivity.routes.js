@@ -28,24 +28,36 @@ router.get(
   }),
 );
 
-// CSV downloads of what the pages list: /export/users, /export/tools, /export/payments (same filters as the lists)
+// CSV downloads of what the pages list (same filters as the lists), plus one user's full detail
+const send = (res, csv, name) => res.set({
+  'Content-Type': 'text/csv; charset=utf-8',
+  'Content-Disposition': `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.csv"`,
+  'Cache-Control': 'no-store',
+}).send(csv);
+
+router.get('/export/user/:id', param('id').isMongoId(), validate, asyncHandler(async (req, res) => {
+  const csv = await exportCsv.userDetailCsv(req.params.id);
+  if (!csv) throw ApiError.notFound('User not found');
+  send(res, csv, `user-${req.params.id}`);
+}));
+
 router.get(
   '/export/:kind',
-  param('kind').isIn(['users', 'tools', 'payments']),
+  param('kind').isIn(['users', 'tools', 'payments', 'mentors', 'videos', 'grants', 'support', 'startups']),
   query('role').optional().isIn(['startup', 'mentor', 'investor', 'incubator', 'admin']),
   query('type').optional().isIn(TOOL_TYPES),
   query('purpose').optional().isIn(['tool_report', 'video', 'series', 'event']),
-  query('status').optional().isIn(['created', 'paid', 'failed', 'refunded']),
+  query('status').optional().isString().trim().isLength({ max: 30 }),
+  query('verified').optional().isBoolean(),
+  query('providerType').optional().isString().trim().isLength({ max: 30 }),
   query('q').optional().isString().trim().isLength({ max: 100 }),
   validate,
   asyncHandler(async (req, res) => {
-    const make = { users: exportCsv.usersCsv, tools: exportCsv.toolsCsv, payments: exportCsv.paymentsCsv }[req.params.kind];
-    const csv = await make(req.query);
-    res.set({
-      'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${req.params.kind}-${new Date().toISOString().slice(0, 10)}.csv"`,
-      'Cache-Control': 'no-store',
-    }).send(csv);
+    const make = {
+      users: exportCsv.usersCsv, tools: exportCsv.toolsCsv, payments: exportCsv.paymentsCsv, mentors: exportCsv.mentorsCsv,
+      videos: exportCsv.videosCsv, grants: exportCsv.grantsCsv, support: exportCsv.supportCsv, startups: exportCsv.startupsCsv,
+    }[req.params.kind];
+    send(res, await make(req.query), req.params.kind);
   }),
 );
 

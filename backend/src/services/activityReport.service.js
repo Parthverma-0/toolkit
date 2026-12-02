@@ -10,9 +10,51 @@ const group = (Model, match, field = 'status') => Model.aggregate([{ $match: mat
 const sum = (obj, keys) => keys.reduce((t, k) => t + (obj[k] || 0), 0);
 const total = (obj) => Object.values(obj).reduce((t, n) => t + n, 0);
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// The last six calendar months (oldest first), each with a count per kind of activity, for the charts
+async function monthlyActivity(startup) {
+  const now = new Date();
+  const buckets = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+    return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: MONTHS[d.getMonth()], sessions: 0, reports: 0, investors: 0, grants: 0, events: 0 };
+  });
+  const since = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+  const sid = startup._id;
+  const perMonth = (Model, match) => Model.aggregate([
+    { $match: { startup: sid, createdAt: { $gte: since }, ...match } },
+    { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } }, n: { $sum: 1 } } },
+  ]);
+  const sources = [
+    ['sessions', perMonth(MentoringSession, {})],
+    ['reports', perMonth(ToolSubmission, { status: 'completed' })],
+    ['investors', Promise.all([perMonth(NetworkConnection, {}), perMonth(InvestorConnection, {})]).then(([a, b]) => [...a, ...b])],
+    ['grants', perMonth(GrantApplication, { status: { $ne: 'draft' } })],
+    ['events', perMonth(EventRegistration, { status: { $ne: 'cancelled' } })],
+  ];
+  const results = await Promise.all(sources.map(([, q]) => q));
+  results.forEach((rows, i) => rows.forEach((r) => {
+    const b = buckets.find((x) => x.key === r._id);
+    if (b) b[sources[i][0]] += r.n;
+  }));
+  return buckets.map((b) => ({ ...b, total: b.sessions + b.reports + b.investors + b.grants + b.events }));
+}
+
+// Revenue, expenses and customers the startup logged, for the last 12 months it has data for (oldest first)
+async function metricSeries(startup) {
+  const rows = await StartupMetric.find({ startup: startup._id }).sort({ 'period.year': -1, 'period.month': -1 }).limit(12)
+    .select('period revenue expenses customers').lean();
+  return rows.reverse().map((m) => ({
+    label: `${MONTHS[m.period.month - 1]} ${String(m.period.year).slice(2)}`,
+    revenue: m.revenue || 0, expenses: m.expenses || 0, customers: m.customers || 0,
+  }));
+}
+
 async function buildActivityReport(startup, user) {
   const sid = startup._id;
-  const [sessions, tools, toolTypes, network, directory, grants, events, purchases, metricCount, recentSessions, recentTools, recentConnections, recentGrants] = await Promise.all([
+  const [monthly, metricTrend, sessions, tools, toolTypes, network, directory, grants, events, purchases, metricCount, recentSessions, recentTools, recentConnections, recentGrants] = await Promise.all([
+    monthlyActivity(startup),
+    metricSeries(startup),
     group(MentoringSession, { startup: sid }),
     group(ToolSubmission, { startup: sid }),
     ToolSubmission.aggregate([{ $match: { startup: sid, status: 'completed' } }, { $group: { _id: '$toolType', n: { $sum: 1 } } }]).then(countBy),
@@ -49,6 +91,7 @@ async function buildActivityReport(startup, user) {
     events: { registered: total(events) - (events.cancelled || 0), attended: events.attended || 0 },
     learning: { videosPurchased: purchases },
     metricsLogged: metricCount,
+    charts: { monthly, metrics: metricTrend },
     activity,
   };
 }

@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Card, Empty, Stat } from '../../components/dashboard/Card.jsx'
 import { Button, Drawer, PageHeader, StatusPill, useToast } from '../../components/dashboard/ui.jsx'
 import Async from '../../components/dashboard/Async.jsx'
+import BarChart from '../../components/dashboard/BarChart.jsx'
+import HBarList from '../../components/dashboard/HBarList.jsx'
+import LineChart from '../../components/dashboard/LineChart.jsx'
 import { ErrorText } from '../../components/ui/Field.jsx'
 import { FormGrid, initForm, toPayload, validate } from '../../components/crm/fields.jsx'
 import { PERIOD_FIELDS, PROGRESS_FIELDS } from '../../constants/progressFields.js'
 import useApi from '../../hooks/useApi.js'
 import { errorMessage, fieldErrors, get, put } from '../../api/client.js'
-import { formatDate } from '../../utils/format.js'
+import { formatDate, formatINR } from '../../utils/format.js'
 
 const FIELDS = [...PERIOD_FIELDS, ...PROGRESS_FIELDS]
 
@@ -21,7 +24,7 @@ export default function Progress() {
   const activity = useApi(() => get('/startups/me/activity-report').then((r) => r.data))
   return (
     <div>
-      <PageHeader title="Progress report" subtitle="A summary of your journey on Startup Toolkit: mentoring, reports, investors, grants and events." />
+      <PageHeader title="Progress report" subtitle="A summary of your journey on FounderSpace: mentoring, reports, investors, grants and events." />
       <Async state={activity}>
         {(a) => (
           <div className="grid gap-8">
@@ -35,6 +38,7 @@ export default function Progress() {
               <Card><Stat value={a.metricsLogged} label="Metric entries logged" /></Card>
               <Card><Stat value={Object.keys(a.reports.byTool).length} label="Tools used" /><p className="mt-2 text-sm text-ink-soft">of 8</p></Card>
             </div>
+            <Charts charts={a.charts} />
             <div className="grid gap-5 lg:grid-cols-2">
               <Card title="Reports by tool">
                 {Object.keys(a.reports.byTool).length === 0 ? <Empty>No reports yet. Open Tools to generate your first one.</Empty> : (
@@ -59,6 +63,39 @@ export default function Progress() {
           </div>
         )}
       </Async>
+    </div>
+  )
+}
+
+const KINDS = [['sessions', 'Mentoring sessions'], ['reports', 'Reports generated'], ['investors', 'Investor connections'], ['grants', 'Grant applications'], ['events', 'Event registrations']]
+
+// Graphs of the same numbers: activity per month, what kind of activity, and the metrics the startup logged
+function Charts({ charts }) {
+  const monthly = charts?.monthly ?? []
+  const metrics = charts?.metrics ?? []
+  const totalActivity = monthly.reduce((t, m) => t + m.total, 0)
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <Card title="Activity in the last 6 months">
+        {totalActivity === 0 ? <Empty>No activity yet. Sessions, reports, investor connections, grants and events will be charted here.</Empty> : (
+          <BarChart ariaLabel="Platform activity per month" height={180} data={monthly.map((m) => ({ label: m.label, value: m.total }))} />
+        )}
+      </Card>
+      <Card title="What you spent time on">
+        {totalActivity === 0 ? <Empty>Nothing to show yet.</Empty> : (
+          <HBarList ariaLabel="Activity by kind, last 6 months" rows={KINDS.map(([k, label]) => ({ label, value: monthly.reduce((t, m) => t + m[k], 0) }))} />
+        )}
+      </Card>
+      <Card title="Revenue and expenses" className="lg:col-span-2">
+        {metrics.length < 2 ? <Empty>Log your monthly metrics for at least two months to see the trend.</Empty> : (
+          <div className="grid gap-8 lg:grid-cols-2">
+            <LineChart ariaLabel="Revenue and expenses by month" labels={metrics.map((m) => m.label)} format={(v) => formatINR(Math.round(v))}
+              series={[{ name: 'Revenue', color: '#2563eb', values: metrics.map((m) => m.revenue) }, { name: 'Expenses', color: '#d97706', values: metrics.map((m) => m.expenses) }]} />
+            <LineChart ariaLabel="Customers by month" labels={metrics.map((m) => m.label)}
+              series={[{ name: 'Customers', color: '#059669', values: metrics.map((m) => m.customers) }]} />
+          </div>
+        )}
+      </Card>
     </div>
   )
 }

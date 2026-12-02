@@ -80,7 +80,7 @@ export default function AdminMfa({ challenge, setup, onDone, onCancel }) {
         <div className="mt-3 grid gap-4 text-sm text-ink-soft">
           <p>1. Open an authenticator app (Google Authenticator, Microsoft Authenticator, Authy) and scan this code.</p>
           <div className="flex justify-center rounded-lg border border-line p-3">
-            {qr ? <img src={qr} alt="QR code to add Startup Toolkit Admin to your authenticator app" width={200} height={200} /> : <span className="py-16 text-sm">Preparing...</span>}
+            {qr ? <img src={qr} alt="QR code to add FounderSpace Admin to your authenticator app" width={200} height={200} /> : <span className="py-16 text-sm">Preparing...</span>}
           </div>
           {secret && <p>Cannot scan? Enter this key instead: <span className="font-mono break-all text-ink">{secret.match(/.{1,4}/g).join(' ')}</span></p>}
           <p>2. Type the 6-digit code the app shows.</p>

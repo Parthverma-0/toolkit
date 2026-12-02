@@ -22,7 +22,7 @@ const connectLabel = (c) => {
   return null
 }
 
-// Verified investors who joined Startup Toolkit as investors; founders filter, read profiles and connect.
+// Verified investors who joined FounderSpace as investors; founders filter, read profiles and connect.
 export default function RegisteredInvestors({ onChanged }) {
   const [query, setQuery] = useState('')
   const [f, setF] = useState({ type: '', sector: '', stage: '', ticket: '', featured: '' })

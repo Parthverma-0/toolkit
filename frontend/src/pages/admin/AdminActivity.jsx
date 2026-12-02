@@ -6,7 +6,8 @@ import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
 import { Field, TextInput } from '../../components/ui/Field.jsx'
 import { useToast } from '../../components/dashboard/ui.jsx'
-import { del, download, errorMessage, get, patch } from '../../api/client.js'
+import { del, errorMessage, get, patch } from '../../api/client.js'
+import ExportButton from '../../components/admin/ExportButton.jsx'
 import { TOOLS } from '../../constants/tools.js'
 import { formatDate, formatDateTime, formatINR, humanize } from '../../utils/format.js'
 
@@ -18,25 +19,6 @@ const PURPOSES = [{ id: '', label: 'All' }, { id: 'tool_report', label: 'Tool re
 const PAY_TONE = { paid: 'success', failed: 'danger', created: 'neutral', refunded: 'warning' }
 
 // Who uses what: usage per tool, per user, and every payment, with search
-// Downloads the CSV for a tab with the filters currently applied
-function ExportButton({ kind, params, label }) {
-  const toast = useToast()
-  const [busy, setBusy] = useState(false)
-  const run = async () => {
-    if (busy) return
-    setBusy(true)
-    try {
-      await download(`${BASE}/export/${kind}`, `${kind}.csv`, params)
-      toast('Download started')
-    } catch (err) {
-      toast(errorMessage(err), 'error')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return <Button size="sm" variant="secondary" disabled={busy} onClick={run}>{busy ? 'Preparing...' : label}</Button>
-}
-
 export default function AdminActivity() {
   const [tab, setTab] = useState('overview')
   const [openUser, setOpenUser] = useState(null)
@@ -44,7 +26,7 @@ export default function AdminActivity() {
   const [version, setVersion] = useState(0) // bumps after a suspend / delete so the list refreshes
   return (
     <div>
-      <PageHeader title="Users and activity" subtitle="Everything each user did on Startup Toolkit, with the power to suspend or delete any account." />
+      <PageHeader title="Users and activity" subtitle="Everything each user did on FounderSpace, with the power to suspend or delete any account." />
       <Tabs
         tabs={[{ id: 'overview', label: 'Overview' }, { id: 'users', label: 'Users' }, { id: 'tools', label: 'Tools' }, { id: 'payments', label: 'Payments' }]}
         value={tab}
@@ -140,7 +122,10 @@ function Users({ onOpen }) {
         <Chips options={ROLES} value={role} onChange={(v) => { setRole(v); setPage(1) }} />
       </div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <ExportButton kind="users" params={{ role: role || undefined, q: search || undefined }} label="Download contacts and activity (CSV)" />
+        <span className="flex flex-wrap gap-2">
+          <ExportButton kind="users" params={{ role: role || undefined, q: search || undefined }} label="Download contacts and activity (CSV)" />
+          <ExportButton kind="startups" params={{ q: search || undefined }} label="Download startup details (CSV)" />
+        </span>
         <Chips options={[{ id: 'recent', label: 'Recently active' }, { id: 'joined', label: 'Newest' }]} value={sort} onChange={(v) => { setSort(v); setPage(1) }} />
       </div>
       <Async state={state}>
@@ -387,6 +372,7 @@ function UserDrawer({ id, onClose, onChanged }) {
           {(data) => data && (
             <div className="grid gap-6">
               <AccountControls data={data} onChanged={() => { state.reload(); onChanged() }} onDeleted={() => { onChanged(); onClose() }} />
+              <div><ExportButton path={`${BASE}/export/user/${id}`} kind="user" label="Download this user's full detail (CSV)" /></div>
               <ProfileSections data={data} />
               <dl className="grid gap-2">
                 <Detail label="Joined">{formatDate(data.user.createdAt)}</Detail>

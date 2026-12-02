@@ -6,6 +6,9 @@ const deepseek = require('../services/deepseek.service');
 const payments = require('../services/payment.service');
 const { generateReport } = require('../services/toolReport.service');
 
+// Whose reports: a startup's own, or (mentors) the ones saved without a startup under their account
+const ownerFilter = (req) => (req.startup ? { startup: req.startup._id } : { user: req.user._id, startup: null });
+
 const LIMITS = { text: 300, textarea: 3000 };
 
 // GET /api/tools
@@ -56,7 +59,7 @@ const listItem = (s) => ({
 // GET /api/tools/:type/reports  - this startup's earlier reports for one tool
 const listReports = asyncHandler(async (req, res) => {
   toolOr404(req.params.type);
-  const rows = await ToolSubmission.find({ startup: req.startup._id, toolType: req.params.type, status: 'completed' })
+  const rows = await ToolSubmission.find({ ...ownerFilter(req), toolType: req.params.type, status: 'completed' })
     .sort({ createdAt: -1 }).limit(50).select('toolType title status createdAt output.subtitle').lean();
   res.json({ success: true, data: rows.map(listItem) });
 });
@@ -68,13 +71,13 @@ const createReport = asyncHandler(async (req, res) => {
   const input = readInputs(tool, req.body, file);
   if (!deepseek.isConfigured()) throw deepseek.notConfigured();
 
-  // Paid first (Razorpay, Rs 200). The payment is reserved for this report and handed back if generation fails.
+  // Paid first (Razorpay, Rs 199 or 599 by tool). The payment is reserved for this report and handed back if generation fails.
   const payment = await payments.claimToolPayment({ user: req.user, toolType: tool.type, paymentId: req.body.paymentId });
   let submission;
   try {
-    const output = await generateReport({ tool, startup: req.startup, input, file });
+    const output = await generateReport({ tool, startup: req.startup, user: req.user, input, file });
     submission = await ToolSubmission.create({
-      startup: req.startup._id,
+      startup: req.startup?._id,
       user: req.user._id,
       toolType: tool.type,
       title: output.title,
@@ -92,7 +95,7 @@ const createReport = asyncHandler(async (req, res) => {
 });
 
 const ownReport = async (req) => {
-  const submission = await ToolSubmission.findOne({ _id: req.params.id, startup: req.startup._id });
+  const submission = await ToolSubmission.findOne({ _id: req.params.id, ...ownerFilter(req) });
   if (!submission) throw ApiError.notFound('Report not found');
   return submission;
 };

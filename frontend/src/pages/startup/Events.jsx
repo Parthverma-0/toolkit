@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CouponBox from '../../components/dashboard/CouponBox.jsx'
 import { Badge, Card, Empty } from '../../components/dashboard/Card.jsx'
 import { Button, Chips, Detail, Drawer, PageHeader, Tabs, useToast } from '../../components/dashboard/ui.jsx'
 import Async from '../../components/dashboard/Async.jsx'
@@ -18,6 +19,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
   const toast = useToast()
   const { user } = useAuth()
   const [tab, setTab] = useState('upcoming')
+  const [coupon, setCoupon] = useState('')
   const [type, setType] = useState('all')
   const events = useApi(() => get('/events', { limit: 50, type: type === 'all' ? undefined : type }).then((r) => r.data), [type])
   const regs = useApi(() => get('/events/registrations/mine').then((r) => r.data))
@@ -31,6 +33,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
   const open = async (id) => {
     setError('')
     try {
+      setCoupon('')
       setSelected((await get(`/events/${id}`)).data)
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -45,7 +48,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
     try {
       if (isIn) await del(`/events/${selected._id}/register`)
       else if (selected.price > 0) {
-        const order = (await post('/payments/event-orders', { eventId: selected._id })).data
+        const order = (await post('/payments/event-orders', { eventId: selected._id, couponCode: coupon || undefined })).data
         await payForOrder(order, { name: user?.name, email: user?.email })
       } else await post(`/events/${selected._id}/register`)
       toast(isIn ? 'Registration cancelled' : `Registered for ${selected.title}`)
@@ -103,6 +106,7 @@ export default function Events({ subtitle = 'Workshops, webinars, demo days and 
         footer={selected && (
           <>
             {error && <ErrorText>{error}</ErrorText>}
+            {!isIn && selected.price > 0 && <div className="mr-auto"><CouponBox purpose="event" amount={selected.price} value={coupon} onChange={setCoupon} disabled={busy} /></div>}
             {isIn
               ? <Button variant="danger" disabled={busy} onClick={toggle}>Cancel registration</Button>
               : <Button disabled={busy || full || selected.status !== 'published'} onClick={toggle}>{full ? 'Event full' : selected.price > 0 ? `Pay Rs ${selected.price} and register` : 'Register'}</Button>}

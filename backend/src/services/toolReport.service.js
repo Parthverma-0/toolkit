@@ -1,6 +1,6 @@
 // Generates a tool report: profile context (retrieved from MongoDB) + the founder's inputs
 // -> DeepSeek -> sanitized report JSON that the frontend renders as a formal PDF.
-const { Founder, StartupMetric, Achievement, ToolSubmission } = require('../models');
+const { Founder, StartupMetric, Achievement, ToolSubmission, MentorProfile } = require('../models');
 const deepseek = require('./deepseek.service');
 const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 const ApiError = require('../utils/ApiError');
@@ -13,7 +13,7 @@ const stageLabel = (s) => ({ mvp: 'MVP' }[s] || humanize(s));
 const inr = (n) => `INR ${Number(n || 0).toLocaleString('en-IN')}`;
 const monthName = (m) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
 
-// "Retrieval" step: everything Startup Toolkit knows about the startup, as plain labelled text.
+// "Retrieval" step: everything FounderSpace knows about the startup, as plain labelled text.
 // The data is small and structured, so it is queried directly instead of through embeddings.
 async function buildProfileContext(startup) {
   const [founders, metrics, achievements, pastReports] = await Promise.all([
@@ -50,7 +50,7 @@ async function buildProfileContext(startup) {
   }
 
   if (metrics.length) {
-    lines.push('', '## Monthly metrics logged on Startup Toolkit (most recent first)');
+    lines.push('', '## Monthly metrics logged on FounderSpace (most recent first)');
     metrics.forEach((m) => {
       const custom = m.custom ? Object.entries(m.custom).map(([k, v]) => `${k} ${v}`).join(', ') : '';
       lines.push(`- ${monthName(m.period.month)} ${m.period.year}: revenue ${inr(m.revenue)}, expenses ${inr(m.expenses)}, customers ${m.customers}, employees ${m.employees}${custom ? `, ${custom}` : ''}`);
@@ -63,10 +63,26 @@ async function buildProfileContext(startup) {
   }
 
   if (pastReports.length) {
-    lines.push('', '## Earlier Startup Toolkit reports for this startup (for consistency)');
+    lines.push('', '## Earlier FounderSpace reports for this startup (for consistency)');
     pastReports.forEach((r) => lines.push(`- ${humanize(r.toolType)} (${new Date(r.createdAt).toISOString().slice(0, 10)}): ${r.output?.subtitle || ''}`));
   }
 
+  return lines.join('\n');
+}
+
+// A mentor has no startup: the context is their own professional profile
+async function buildMentorContext(user) {
+  const profile = await MentorProfile.findOne({ user: user._id }).lean();
+  const lines = ['## Mentor (the person this report is for)'];
+  const add = (label, value) => { if (value !== undefined && value !== null && String(value).trim()) lines.push(`${label}: ${value}`); };
+  add('Name', user.name);
+  add('Designation', profile?.designation);
+  add('Organisation', profile?.organization);
+  add('Years of experience', profile?.yearsOfExperience);
+  add('Areas of expertise', (profile?.expertise || []).map(humanize).join(', '));
+  add('Sectors', (profile?.sectors || []).map(sectorLabel).join(', '));
+  add('About', profile?.bio);
+  lines.push('', 'This person is a mentor on the platform and may be using the tool for their own venture or to advise a startup they mentor. Treat the inputs below as describing that venture.');
   return lines.join('\n');
 }
 
@@ -75,7 +91,7 @@ const inputsText = (tool, input) => tool.fields
   .map((f) => `### ${f.label}\n${String(input[f.name]).trim()}`)
   .join('\n\n') || '(no additional inputs)';
 
-const systemPrompt = (tool) => `You are a senior startup analyst at Startup Toolkit, a platform for startups and incubators in India. You write formal, complete business documents for founders.
+const systemPrompt = (tool) => `You are a senior startup analyst at FounderSpace, a platform for startups and incubators in India. You write formal, complete business documents for founders.
 
 Task: write a ${tool.name} report.
 ${tool.brief}
@@ -116,10 +132,10 @@ async function deckText(file) {
 }
 
 // Runs the AI and returns a report object ready to store and render
-async function generateReport({ tool, startup, input, file }) {
-  const context = await buildProfileContext(startup);
+async function generateReport({ tool, startup, user, input, file }) {
+  const context = startup ? await buildProfileContext(startup) : await buildMentorContext(user);
   const sections = [
-    `# Startup profile (from Startup Toolkit)\n${context}`,
+    `# ${startup ? 'Startup profile' : 'Mentor profile'} (from FounderSpace)\n${context}`,
     `# Founder's inputs for this report\n${inputsText(tool, input)}`,
   ];
   if (file) sections.push(`# Text of the attached pitch deck (${file.originalname}), page by page\n${await deckText(file)}`);
@@ -136,7 +152,9 @@ async function generateReport({ tool, startup, input, file }) {
   return {
     ...report,
     tool: tool.name,
-    startup: { name: startup.name, sector: sectorLabel(startup.sector), stage: stageLabel(startup.stage) },
+    startup: startup
+      ? { name: startup.name, sector: sectorLabel(startup.sector), stage: stageLabel(startup.stage) }
+      : { name: user.name, sector: '', stage: '' },
     sources: [],
     model: result.model,
   };

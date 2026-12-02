@@ -4,9 +4,10 @@ import { ArrowLeft, FileText, Loader2, Upload, X } from 'lucide-react'
 import Async from '../../components/dashboard/Async.jsx'
 import { Empty, IconTile } from '../../components/dashboard/Card.jsx'
 import { Button, PageHeader } from '../../components/dashboard/ui.jsx'
+import CouponBox from '../../components/dashboard/CouponBox.jsx'
 import { Field, Select, Textarea, TextInput } from '../../components/ui/Field.jsx'
 import { useStartupProfile } from '../../components/startup/StartupProfile.jsx'
-import { TOOL_ICONS } from '../../constants/tools.js'
+import { SOLO_PROFILE, TOOL_ICONS, toolsBase } from '../../constants/tools.js'
 import useApi from '../../hooks/useApi.js'
 import { errorMessage, fieldErrors, get, isProfileRequired, post, toFormData } from '../../api/client.js'
 import { useAuth } from '../../context/AuthContext.jsx'
@@ -19,11 +20,12 @@ const MAX_LENGTH = { text: 300, textarea: 3000 }
 // One tool: the inputs it needs on the left, this startup's earlier reports on the right.
 export default function ToolRun() {
   const { type } = useParams()
+  const { user } = useAuth()
   const tool = useApi(() => get(`/tools/${type}`).then((r) => r.data), [type])
 
   return (
     <div>
-      <Link to="/startup/tools" className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-brand">
+      <Link to={toolsBase(user)} className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-brand">
         <ArrowLeft size={16} aria-hidden="true" /> All tools
       </Link>
       <Async state={tool} label="Loading tool...">
@@ -47,7 +49,7 @@ const initialValues = (fields, prefill = {}) =>
 function ToolForm({ tool }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const { complete, requireProfile } = useStartupProfile()
+  const { complete, requireProfile } = useStartupProfile() ?? SOLO_PROFILE
   const { user } = useAuth()
   const [values, setValues] = useState(() => initialValues(tool.fields, location.state?.input))
   const [file, setFile] = useState(null)
@@ -57,6 +59,7 @@ function ToolForm({ tool }) {
   const [paying, setPaying] = useState(false)
   // A payment that went through but whose report failed stays usable: no second charge
   const [paidId, setPaidId] = useState(null)
+  const [coupon, setCoupon] = useState('')
 
   const set = (name, v) => {
     setValues((prev) => ({ ...prev, [name]: v }))
@@ -81,7 +84,7 @@ function ToolForm({ tool }) {
     if (!paymentId) {
       setPaying(true)
       try {
-        const order = (await post('/payments/tool-orders', { toolType: tool.type })).data
+        const order = (await post('/payments/tool-orders', { toolType: tool.type, couponCode: coupon || undefined })).data
         paymentId = order.credit ?? (await payForOrder(order, { name: user?.name, email: user?.email })).paymentId
         setPaidId(paymentId)
       } catch (err) {
@@ -99,7 +102,7 @@ function ToolForm({ tool }) {
       const body = fileField ? toFormData({ ...base, [fileField.name]: file }) : base
       const res = await post(`/tools/${tool.type}/reports`, body)
       setPaidId(null)
-      navigate(`/startup/tools/${tool.type}/reports/${res.data._id}`)
+      navigate(`${toolsBase(user)}/${tool.type}/reports/${res.data._id}`)
     } catch (err) {
       setBusy(false)
       if (isProfileRequired(err)) return
@@ -122,7 +125,7 @@ function ToolForm({ tool }) {
         <div>
           <h2 className="text-lg font-bold text-ink">Tell us what this report should cover</h2>
           <p className="mt-1 text-sm text-ink-soft">
-            Your startup profile, founders, metrics and achievements are included automatically, so only add what is specific to this report.
+            {user?.role === 'mentor' ? 'Your mentor profile is included automatically, so only add what is specific to this report.' : 'Your startup profile, founders, metrics and achievements are included automatically, so only add what is specific to this report.'}
             The more detail you give, the more specific the report will be.
           </p>
         </div>
@@ -139,9 +142,10 @@ function ToolForm({ tool }) {
         <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{formError}</p>
       )}
 
-      <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-line pt-6">
+      {!paidId && <div className="mt-8"><CouponBox purpose="tool_report" amount={tool.price} value={coupon} onChange={setCoupon} disabled={paying} /></div>}
+      <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-line pt-6">
         <Button type="submit" disabled={paying}>
-          {paying ? 'Opening payment...' : paidId ? 'Generate report (already paid)' : `Pay ${formatINR(tool.price)} and generate`}
+          {paying ? 'Opening payment...' : paidId ? 'Generate report (already paid)' : (coupon ? 'Pay and generate' : `Pay ${formatINR(tool.price)} and generate`)}
         </Button>
         <p className="text-sm text-ink-soft">
           {complete ? 'Secure payment by Razorpay. Takes about a minute. The report is saved under "Your reports".' : 'You will be asked to complete your startup profile first.'}
@@ -241,7 +245,8 @@ function Generating({ name, hasFile }) {
 }
 
 function PastReports({ type }) {
-  const { version } = useStartupProfile()
+  const { version } = useStartupProfile() ?? SOLO_PROFILE
+  const { user } = useAuth()
   const reports = useApi(() => get(`/tools/${type}/reports`).then((r) => r.data), [type, version])
   return (
     <aside className="rounded-xl border border-line bg-white p-6">
@@ -252,7 +257,7 @@ function PastReports({ type }) {
             <ul className="divide-y divide-line">
               {list.map((r) => (
                 <li key={r._id}>
-                  <Link to={`/startup/tools/${type}/reports/${r._id}`} className="group flex gap-3 py-3.5 first:pt-0">
+                  <Link to={`${toolsBase(user)}/${type}/reports/${r._id}`} className="group flex gap-3 py-3.5 first:pt-0">
                     <FileText size={18} className="mt-0.5 shrink-0 text-ink-soft group-hover:text-brand" aria-hidden="true" />
                     <span className="min-w-0">
                       <span className="block text-base font-semibold text-ink group-hover:text-brand">{r.title}</span>

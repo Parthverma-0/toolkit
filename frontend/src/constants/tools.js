@@ -15,3 +15,7 @@ export const TOOLS = [
 
 export const TOOL_ICONS = Object.fromEntries(TOOLS.map((t) => [t.type, t.icon]))
 export const toolMeta = (type) => TOOLS.find((t) => t.type === type)
+
+// Mentors use the same tool pages but have no startup profile to complete
+export const SOLO_PROFILE = { complete: true, version: 0, requireProfile: (fn) => fn() }
+export const toolsBase = (user) => `/${user?.role === 'mentor' ? 'mentor' : 'startup'}/tools`

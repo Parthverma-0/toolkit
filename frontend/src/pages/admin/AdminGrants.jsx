@@ -6,6 +6,7 @@ import { ErrorText, Field, Select, Textarea, TextInput } from '../../components/
 import { SECTORS, STAGES } from '../../constants/startup.js'
 import useApi from '../../hooks/useApi.js'
 import { del, errorMessage, get, patch, post } from '../../api/client.js'
+import ExportButton from '../../components/admin/ExportButton.jsx'
 import { formatDate, humanize, rangeINR } from '../../utils/format.js'
 
 const PROVIDER_TYPES = [
@@ -38,7 +39,10 @@ export default function AdminGrants() {
     <div>
       <PageHeader title="Grants" subtitle="Add and manage the grants founders see. Each one sends them to its official registration page."
         action={<Button onClick={() => setEditing('new')}>Add grant</Button>} />
-      <div className="mb-5"><Chips options={FILTERS} value={status} onChange={(v) => { setStatus(v); setPage(1) }} /></div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Chips options={FILTERS} value={status} onChange={(v) => { setStatus(v); setPage(1) }} />
+        <ExportButton kind="grants" params={{ status: status || undefined }} label="Download grants (CSV)" />
+      </div>
       <Async state={state}>
         {({ data, pagination }) => (
           <Card>

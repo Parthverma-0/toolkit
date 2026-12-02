@@ -31,7 +31,7 @@ function RunningHeader({ report }) {
   return (
     <View fixed style={{ position: 'absolute', top: 28, left: 48, right: 48, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 0.75, borderColor: INK, paddingBottom: 4 }}>
       <Text style={{ fontSize: 8.5 }}>{report.title}: {report.startup.name}</Text>
-      <Text style={{ fontSize: 8.5, fontFamily: FONT.bold }}>Startup Toolkit</Text>
+      <Text style={{ fontSize: 8.5, fontFamily: FONT.bold }}>FounderSpace</Text>
     </View>
   )
 }
@@ -53,12 +53,12 @@ function Cover({ report, sections }) {
     ['Stage', startup.stage],
     ['Document', report.title],
     ['Date', fmtDate(report.generatedAt)],
-    ['Prepared by', 'Startup Toolkit report generator'],
+    ['Prepared by', 'FounderSpace report generator'],
   ].filter(([, v]) => v)
   return (
     <Page size="A4" style={{ ...pageStyle, paddingTop: 0 }}>
       <View style={{ height: 10, backgroundColor: INK, marginHorizontal: -48 }} />
-      <Text style={{ fontFamily: FONT.bold, fontSize: 10, letterSpacing: 2, marginTop: 70 }}>TOOLKIT</Text>
+      <Text style={{ fontFamily: FONT.bold, fontSize: 10, letterSpacing: 2, marginTop: 70 }}>FOUNDERSPACE</Text>
       <Text style={{ fontFamily: FONT.bold, fontSize: 34, lineHeight: 1.1, marginTop: 14 }}>{report.title}</Text>
       {report.subtitle && <Text style={{ fontSize: 13, lineHeight: 1.45, marginTop: 10, color: TEXT }}>{report.subtitle}</Text>}
       <View style={{ borderBottomWidth: 3, borderColor: INK, marginTop: 22, marginBottom: 22 }} />
@@ -93,7 +93,7 @@ function Cover({ report, sections }) {
           </Text>
         )}
         <Text style={{ fontSize: 8, color: MUTED, lineHeight: 1.4 }}>
-          This report was generated from the profile and inputs supplied to Startup Toolkit. It is intended to support planning and is not
+          This report was generated from the profile and inputs supplied to FounderSpace. It is intended to support planning and is not
           financial, legal or investment advice. Verify figures before relying on them.
         </Text>
       </View>
@@ -113,7 +113,7 @@ function SectionHeading({ n, title }) {
 export function ReportDocument({ report }) {
   const sections = numberBlocks(report.sections)
   return (
-    <Document title={`${report.title}: ${report.startup.name}`} author="Startup Toolkit" creator="Startup Toolkit">
+    <Document title={`${report.title}: ${report.startup.name}`} author="FounderSpace" creator="FounderSpace">
       <Cover report={report} sections={sections} />
       <Page size="A4" style={pageStyle} wrap>
         <RunningHeader report={report} />

@@ -7,18 +7,24 @@ import { TOOLS } from '../../constants/tools.js'
 import useApi from '../../hooks/useApi.js'
 import { get } from '../../api/client.js'
 import { formatINR } from '../../utils/format.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { SOLO_PROFILE } from '../../constants/tools.js'
+
+const PREMIUM = ['financial_projections', 'pitch_deck_review'] // Rs 599, the rest are Rs 199
 
 // Each tool opens its own page (form + earlier reports). Using a tool needs a complete
 // profile: until then a click opens the "complete your profile" popup, then continues to the tool.
 export default function Tools() {
   const navigate = useNavigate()
-  const { complete, requireProfile } = useStartupProfile()
+  const { complete, requireProfile } = useStartupProfile() ?? SOLO_PROFILE // mentors have no startup profile to complete
+  const { user } = useAuth()
+  const base = `/${user?.role === 'mentor' ? 'mentor' : 'startup'}/tools`
   const pricing = useApi(() => get('/payments/pricing').then((r) => r.data))
-  const price = pricing.data?.toolReport ?? 200
+  const priceOf = (type) => (PREMIUM.includes(type) ? pricing.data?.toolPremium ?? 599 : pricing.data?.toolReport ?? 199)
 
   return (
     <div>
-      <PageHeader title="Tools" subtitle="Answer a few questions and get a formal report, written from your startup profile and your inputs." />
+      <PageHeader title="Tools" subtitle={user?.role === 'mentor' ? 'Answer a few questions and get a formal report, written from your inputs and your mentor profile.' : 'Answer a few questions and get a formal report, written from your startup profile and your inputs.'} />
       {!complete && (
         <p className="-mt-6 mb-8 flex items-center gap-2 text-base text-ink-soft">
           <Lock size={18} strokeWidth={1.75} aria-hidden="true" />
@@ -32,12 +38,12 @@ export default function Tools() {
             <IconTile icon={icon} />
             <h2 className="mt-3.5 font-display text-2xl leading-8 font-extrabold tracking-[-0.02em] text-ink">{name}</h2>
             <p className="mt-2 flex-1 text-[17px] leading-6 text-ink-soft">{description}</p>
-            <button type="button" onClick={() => requireProfile(() => navigate(`/startup/tools/${type}`), 'tool')}
+            <button type="button" onClick={() => requireProfile(() => navigate(`${base}/${type}`), 'tool')}
               className="mt-6 flex h-[38px] w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-brand bg-white text-[17px] font-bold text-brand transition hover:bg-brand-soft">
               {!complete && <Lock size={16} strokeWidth={2} aria-hidden="true" />}
               Open
             </button>
-            <p className="mt-2.5 text-center text-sm text-ink-soft">{formatINR(price)} per report</p>
+            <p className="mt-2.5 text-center text-sm text-ink-soft">{formatINR(priceOf(type))} per report</p>
           </article>
         ))}
       </div>

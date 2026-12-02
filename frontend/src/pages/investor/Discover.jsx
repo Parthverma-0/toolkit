@@ -59,7 +59,7 @@ export default function Discover() {
 
   const state = useApi(() => (tab === 'recommended'
     ? get('/investor-portal/startups/recommended', { limit: 12, page })
-    : get('/investor-portal/startups', { ...toQuery(filters, q), limit: 12, page })), [queryKey])
+    : get('/investor-portal/startups', { ...toQuery(filters, q), limit: 12, page })).then((r) => r.data ?? []), [queryKey])
 
   const update = (patch) => { setFilters((f) => ({ ...f, ...patch })); setPage(1) }
   const count = useMemo(() => activeCount(filters), [filters])
@@ -77,7 +77,7 @@ export default function Discover() {
 
   return (
     <div>
-      <PageHeader title="Discover startups" subtitle="Browse startups on Startup Toolkit, filter by what matters to you, and connect with founders." />
+      <PageHeader title="Discover startups" subtitle="Browse startups on FounderSpace, filter by what matters to you, and connect with founders." />
       <Tabs
         tabs={[{ id: 'all', label: 'All startups' }, { id: 'recommended', label: 'Recommended for you' }]}
         value={tab} onChange={(t) => { setPage(1); setParams(t === 'all' ? {} : { tab: t }) }}

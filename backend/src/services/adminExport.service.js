@@ -1,6 +1,8 @@
 // CSV exports for the admin: every user with their contact details and activity totals, who used which tool,
 // and every payment. Opens directly in Excel / Google Sheets.
-const { User, Startup, MentorProfile, InvestorProfile, Incubator } = require('../models');
+const {
+  User, Startup, MentorProfile, InvestorProfile, Incubator, Video, Grant, GrantApplication, SupportTicket,
+} = require('../models');
 const { TOOL_TYPES } = require('../utils/constants');
 const activity = require('./adminActivity.service');
 
@@ -120,4 +122,168 @@ async function paymentsCsv({ purpose, status, q }) {
   ], items);
 }
 
-module.exports = { usersCsv, toolsCsv, paymentsCsv };
+const list = (a) => (Array.isArray(a) ? a.join('; ') : a);
+
+async function mentorsCsv({ verified, q }) {
+  const filter = {};
+  if (verified !== undefined && verified !== '') filter.isVerified = String(verified) === 'true';
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.user = { $in: await User.find({ role: 'mentor', $or: [{ name: rx }, { email: rx }] }).distinct('_id') };
+  }
+  const rows = await MentorProfile.find(filter).sort({ createdAt: -1 }).limit(MAX_ROWS).populate('user', 'name email phone status').lean();
+  return toCsv([
+    ['Name', (r) => r.user?.name],
+    ['Email', (r) => r.user?.email],
+    ['Phone', (r) => r.user?.phone],
+    ['Account status', (r) => r.user?.status],
+    ['Approved', (r) => (r.isVerified ? 'yes' : 'no')],
+    ['Designation', (r) => r.designation],
+    ['Organisation', (r) => r.organization],
+    ['Years of experience', (r) => r.yearsOfExperience],
+    ['Expertise', (r) => list(r.expertise)],
+    ['Sectors', (r) => list(r.sectors)],
+    ['LinkedIn', (r) => r.linkedin],
+    ['Website', (r) => r.website],
+    ['Bio', (r) => r.bio],
+    ['Session types', (r) => (r.offerings || []).map((o) => `${o.topic} (${o.durationMinutes} min, Rs ${o.price})`).join('; ')],
+    ['Weekly slots', (r) => (r.availability || []).map((a) => `${a.day} ${a.from}-${a.to}`).join('; ')],
+    ['Joined', (r) => date(r.createdAt)],
+  ], rows);
+}
+
+async function videosCsv({ status, q }) {
+  const filter = status ? { status } : { status: { $in: ['pending', 'published', 'rejected'] } };
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ title: rx }, { mentor: { $in: await User.find({ role: 'mentor', $or: [{ name: rx }, { email: rx }] }).distinct('_id') } }];
+  }
+  const rows = await Video.find(filter).sort({ createdAt: -1 }).limit(MAX_ROWS).populate('mentor', 'name email').lean();
+  return toCsv([
+    ['Title', (r) => r.title],
+    ['Mentor', (r) => r.mentor?.name],
+    ['Mentor email', (r) => r.mentor?.email],
+    ['Category', (r) => r.category],
+    ['Status', (r) => r.status],
+    ['Price (Rs)', (r) => r.price],
+    ['Views', (r) => r.views],
+    ['Duration (sec)', (r) => r.durationSeconds],
+    ['Rejection reason', (r) => r.review?.rejectionReason],
+    ['Uploaded', (r) => date(r.createdAt)],
+    ['Published', (r) => date(r.publishedAt)],
+  ], rows);
+}
+
+async function grantsCsv({ status, providerType }) {
+  const filter = {};
+  if (status) filter.status = status;
+  if (providerType) filter.providerType = providerType;
+  const grants = await Grant.find(filter).sort({ createdAt: -1 }).limit(MAX_ROWS).populate('incubator', 'name').lean();
+  const counts = await GrantApplication.aggregate([
+    { $match: { grant: { $in: grants.map((g) => g._id) }, status: { $ne: 'draft' } } },
+    { $group: { _id: '$grant', n: { $sum: 1 } } },
+  ]);
+  const n = Object.fromEntries(counts.map((c) => [String(c._id), c.n]));
+  return toCsv([
+    ['Title', (g) => g.title],
+    ['Provider', (g) => g.provider],
+    ['Provider type', (g) => g.providerType],
+    ['Incubator', (g) => g.incubator?.name],
+    ['Status', (g) => g.status],
+    ['Minimum (Rs)', (g) => g.amount?.min],
+    ['Maximum (Rs)', (g) => g.amount?.max],
+    ['Sectors', (g) => list(g.sectors)],
+    ['Stages', (g) => list(g.stages)],
+    ['Eligibility', (g) => list(g.eligibility)],
+    ['Opens', (g) => date(g.opensAt)],
+    ['Deadline', (g) => date(g.deadline)],
+    ['Registration link', (g) => g.applicationUrl],
+    ['Applications on FounderSpace', (g) => n[String(g._id)] || 0],
+    ['Description', (g) => g.description],
+  ], grants);
+}
+
+async function supportCsv({ status, q }) {
+  const filter = {};
+  if (status) filter.status = status;
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ name: rx }, { email: rx }, { subject: rx }, { message: rx }];
+  }
+  const rows = await SupportTicket.find(filter).sort({ createdAt: -1 }).limit(MAX_ROWS).lean();
+  return toCsv([
+    ['Received', (t) => date(t.createdAt)],
+    ['Name', (t) => t.name],
+    ['Email', (t) => t.email],
+    ['Role', (t) => t.role],
+    ['Topic', (t) => t.category],
+    ['Subject', (t) => t.subject],
+    ['Message', (t) => t.message],
+    ['Status', (t) => t.status],
+    ['Replies sent', (t) => (t.replies || []).length],
+    ['Last reply', (t) => (t.replies?.length ? t.replies[t.replies.length - 1].body : '')],
+    ['Admin note', (t) => t.adminNote],
+    ['Sent from', (t) => t.source],
+    ['Page', (t) => t.page],
+  ], rows);
+}
+
+async function startupsCsv({ q }) {
+  const filter = {};
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ name: rx }, { cin: rx }, { dippNumber: rx }];
+  }
+  const rows = await Startup.find(filter).sort({ createdAt: -1 }).limit(MAX_ROWS).populate('owner', 'name email phone status').lean();
+  return toCsv([
+    ['Startup', (s) => s.name],
+    ['Owner', (s) => s.owner?.name],
+    ['Owner email', (s) => s.owner?.email],
+    ['Owner phone', (s) => s.owner?.phone],
+    ['Account status', (s) => s.owner?.status],
+    ['Sector', (s) => s.sector],
+    ['Stage', (s) => s.stage],
+    ['CIN', (s) => s.cin],
+    ['DIPP number', (s) => s.dippNumber],
+    ['Startup email', (s) => s.email],
+    ['Website', (s) => s.website],
+    ['Tagline', (s) => s.tagline],
+    ['City', (s) => s.address?.city],
+    ['State', (s) => s.address?.state],
+    ['Team size', (s) => s.teamSize],
+    ['Founded', (s) => date(s.foundedOn)],
+    ['Problem', (s) => s.problemStatement],
+    ['Solution', (s) => s.solution],
+    ['Joined', (s) => date(s.createdAt)],
+  ], rows);
+}
+
+// One user's full detail: account, everything they entered in their profile, totals and the whole timeline
+const flatten = (value, path = '', out = []) => {
+  if (value === null || value === undefined || value === '') return out;
+  if (Array.isArray(value)) {
+    if (value.every((v) => typeof v !== 'object' || v === null)) out.push([path, value.join('; ')]);
+    else value.forEach((v, i) => flatten(v, `${path} ${i + 1}`, out));
+  } else if (value instanceof Date) out.push([path, value.toISOString()]);
+  else if (typeof value === 'object') {
+    if (typeof value.toHexString === 'function') out.push([path, String(value)]);
+    else Object.entries(value).forEach(([k, v]) => flatten(v, path ? `${path} / ${k}` : k, out));
+  } else out.push([path, value]);
+  return out;
+};
+
+async function userDetailCsv(userId) {
+  const d = await activity.userDetail(userId);
+  if (!d) return null;
+  const rows = [];
+  const add = (section, field, value) => rows.push({ section, field, value });
+  flatten(d.user).forEach(([f, v]) => add('Account', f, v));
+  flatten(d.totals).forEach(([f, v]) => add('Totals', f, v));
+  flatten(d.profile).forEach(([f, v]) => add('Profile', f, v));
+  d.timeline.forEach((t) => add('Timeline', `${date(t.at)} ${t.kind}`, t.text));
+  return toCsv([['Section', (r) => r.section], ['Field', (r) => r.field], ['Value', (r) => r.value]], rows);
+}
+
+module.exports = {
+  usersCsv, toolsCsv, paymentsCsv, mentorsCsv, videosCsv, grantsCsv, supportCsv, startupsCsv, userDetailCsv,
+};

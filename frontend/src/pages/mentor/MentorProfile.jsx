@@ -7,7 +7,7 @@ import { Button, Detail, Drawer, PageHeader, useToast } from '../../components/d
 import { Field, Textarea, TextInput } from '../../components/ui/Field.jsx'
 import Async from '../../components/dashboard/Async.jsx'
 import Avatar from '../../components/dashboard/Avatar.jsx'
-import { SECTORS } from '../../constants/startup.js'
+import { SECTORS, normalizePhone } from '../../constants/startup.js'
 import { VIDEO_CATEGORIES, WEEKDAYS } from '../../constants/enums.js'
 import { useAuth } from '../../context/AuthContext.jsx'
 import useApi from '../../hooks/useApi.js'
@@ -16,7 +16,7 @@ import { humanize } from '../../utils/format.js'
 
 const EXPERTISE = VIDEO_CATEGORIES.filter((c) => c !== 'other').map((c) => ({ id: c, label: humanize(c) }))
 
-const BLANK = { designation: '', organization: '', yearsOfExperience: '', bio: '', expertise: [], sectors: [], linkedin: '', website: '', availability: [], offerings: [] }
+const BLANK = { phone: '', designation: '', organization: '', yearsOfExperience: '', bio: '', expertise: [], sectors: [], linkedin: '', website: '', availability: [], offerings: [] }
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : null)
 const Link = ({ href }) => (safeUrl(href) ? <a href={safeUrl(href)} target="_blank" rel="noreferrer" className="text-brand hover:underline">{href}</a> : href)
 
@@ -51,12 +51,14 @@ function ProfileView({ profile, setProfile }) {
 
   const save = async () => {
     if (!draft.photoFile && !profile.photo) return setError('A profile photo is required. Founders choose mentors by it.')
+    if (!normalizePhone(draft.phone || '')) return setError('Enter a valid 10-digit mobile number')
     if (!draft.designation.trim() || !draft.organization.trim()) return setError('Designation and organisation are required')
     if (!draft.expertise.length) return setError('Pick at least one area of expertise')
     if (!/^https?:\/\/([\w-]+\.)*linkedin\.com\/\S+/i.test((draft.linkedin || '').trim())) return setError('Enter your LinkedIn profile link, e.g. https://linkedin.com/in/your-name')
     setSaving(true)
     try {
       const fields = {
+        phone: normalizePhone(draft.phone),
         designation: draft.designation.trim(), organization: draft.organization.trim(),
         yearsOfExperience: draft.yearsOfExperience === '' ? undefined : Number(draft.yearsOfExperience),
         bio: draft.bio.trim(), expertise: draft.expertise, sectors: draft.sectors,
@@ -96,7 +98,7 @@ function ProfileView({ profile, setProfile }) {
   return (
     <div>
       <PageHeader title="Profile" subtitle="This is what founders see when they browse mentors."
-        action={<Button onClick={() => { setDraft({ ...profile, yearsOfExperience: profile.yearsOfExperience ?? '', bio: profile.bio ?? '', linkedin: profile.linkedin ?? '', website: profile.website ?? '' }); setError('') }}>Edit profile</Button>} />
+        action={<Button onClick={() => { setDraft({ ...profile, phone: (profile.phone ?? '').replace(/^\+91/, ''), yearsOfExperience: profile.yearsOfExperience ?? '', bio: profile.bio ?? '', linkedin: profile.linkedin ?? '', website: profile.website ?? '' }); setError('') }}>Edit profile</Button>} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <Card>
@@ -106,6 +108,7 @@ function ProfileView({ profile, setProfile }) {
               <div>
               <p className="text-xl font-semibold text-ink">{user?.name}</p>
               <p className="text-sm text-ink-soft">{[profile.designation, profile.organization].filter(Boolean).join(', ')}{profile.yearsOfExperience !== '' && profile.yearsOfExperience != null && ` · ${profile.yearsOfExperience} years`}</p>
+              {!profile.phone && <p className="mt-1 text-sm font-medium text-red-600">A mobile number is required. Add it in Edit profile.</p>}
               {!profile.photo && <p className="mt-1 text-sm font-medium text-red-600">A profile photo is required. Add one in Edit profile.</p>}
               </div>
             </div>
@@ -132,7 +135,7 @@ function ProfileView({ profile, setProfile }) {
           <p className="mb-4 text-sm text-ink-soft">Each type is a topic you mentor on, for a set time and a set price. Founders book one of these. Paid sessions are paid by the founder after you confirm; the platform keeps a share of the fee.</p>
           <OfferingsEditor value={profile.offerings ?? []} onChange={changeOfferings} />
           {(profile.offerings ?? []).length === 0 && <p className="mt-3 text-xs text-amber-700">With no session types, founders cannot find or book you.</p>}
-          {!profile.isVerified && <p className="mt-3 text-xs text-amber-700">Founders can see you only after the Startup Toolkit team approves your profile. You will get a notification and an email.</p>}
+          {!profile.isVerified && <p className="mt-3 text-xs text-amber-700">Founders can see you only after the FounderSpace team approves your profile. You will get a notification and an email.</p>}
         </Card>
       </div>
 
@@ -148,6 +151,13 @@ function ProfileView({ profile, setProfile }) {
               </div>
             </Field>
             <Field label="Full name" htmlFor="pn" hint="From your Google account"><TextInput id="pn" value={user?.name ?? ''} readOnly className="bg-sidebar" /></Field>
+            <Field label="Mobile number" htmlFor="pphone" required error={undefined} hint="Only the FounderSpace team sees this.">
+                  <div className="relative">
+                    <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-base text-ink-soft">+91</span>
+                    <TextInput id="pphone" type="tel" inputMode="numeric" autoComplete="tel-national" value={draft.phone} placeholder="98765 43210"
+                      error={undefined} className="pl-12!" onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+                  </div>
+                </Field>
             <div className="grid grid-cols-2 gap-4">
               <Field label="Designation" htmlFor="pd" required><TextInput id="pd" value={draft.designation} onChange={(e) => setDraft({ ...draft, designation: e.target.value })} /></Field>
               <Field label="Organisation" htmlFor="po" required><TextInput id="po" value={draft.organization} onChange={(e) => setDraft({ ...draft, organization: e.target.value })} /></Field>

@@ -89,6 +89,8 @@ const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'))
 const AdminMentors = lazy(() => import('./pages/admin/AdminMentors.jsx'))
 const AdminVideos = lazy(() => import('./pages/admin/AdminVideos.jsx'))
 const AdminGrants = lazy(() => import('./pages/admin/AdminGrants.jsx'))
+const AdminEvents = lazy(() => import('./pages/admin/AdminEvents.jsx'))
+const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons.jsx'))
 import { ADMIN_NAV, INCUBATOR_NAV, INVESTOR_NAV, MENTOR_NAV, STARTUP_NAV } from './constants/nav.js'
 import { InvestorProvider } from './components/investor/InvestorContext.jsx'
 import { INCUBATOR_ENABLED } from './constants/features.js'
@@ -219,6 +221,9 @@ export default function App() {
         <Route path="events" element={<MentorEvents />} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<MentorProfile />} />
+        <Route path="tools" element={<Tools />} />
+        <Route path="tools/:type" element={<ToolRun />} />
+        <Route path="tools/:type/reports/:id" element={<ToolReport />} />
         <Route path="*" element={<Navigate to="/mentor" replace />} />
       </Route>
 
@@ -240,6 +245,8 @@ export default function App() {
         <Route path="mentors" element={<AdminMentors />} />
         <Route path="videos" element={<AdminVideos />} />
         <Route path="grants" element={<AdminGrants />} />
+        <Route path="events" element={<AdminEvents />} />
+        <Route path="coupons" element={<AdminCoupons />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="payments" element={<AdminPayments />} />
         <Route path="support" element={<AdminSupport />} />

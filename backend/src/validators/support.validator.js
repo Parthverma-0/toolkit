@@ -6,8 +6,8 @@ const createTicket = [
   body('name').isString().trim().notEmpty().withMessage('name is required').isLength({ max: 120 }),
   body('email').isEmail().withMessage('a valid email is required').normalizeEmail({ gmail_remove_dots: false }),
   body('message').isString().trim().isLength({ min: 5, max: 4000 }).withMessage('message must be 5-4000 characters'),
-  body('subject').optional({ values: 'falsy' }).isString().trim().isLength({ max: 200 }),
-  body('category').optional().isIn(TICKET_CATEGORIES),
+  body('subject').isString().trim().notEmpty().withMessage('subject is required').isLength({ max: 200 }),
+  body('category').isIn(TICKET_CATEGORIES).withMessage('choose a topic'),
   body('source').optional().isIn(['support_page', 'chat']),
   body('page').optional({ values: 'falsy' }).isString().isLength({ max: 300 }),
 ];

@@ -1,11 +1,11 @@
-// Dashboard "Tools": the catalog is visible to every startup; generating a report needs a
+// Dashboard "Tools" (startups and mentors): the catalog is visible to everyone signed in; generating a report needs a
 // complete profile (403 PROFILE_INCOMPLETE opens the "complete your profile" popup).
 const router = require('express').Router();
 const multer = require('multer');
 const mongoose = require('mongoose');
 const tool = require('../controllers/tool.controller');
 const { protect, authorize } = require('../middlewares/auth.middleware');
-const { requireCompleteProfile, listOrEmpty, loadStartup } = require('../middlewares/startup.middleware');
+const { requireCompleteProfileIfStartup, listOrEmpty, loadStartup } = require('../middlewares/startup.middleware');
 const { reportLimiter } = require('../middlewares/rateLimit.middleware');
 const ApiError = require('../utils/ApiError');
 
@@ -20,17 +20,19 @@ const deckUpload = multer({
 }).single('deck');
 
 const validId = (req, res, next) => (mongoose.isValidObjectId(req.params.id) ? next() : next(ApiError.notFound('Report not found')));
-const needStartup = (req, res, next) => (req.startup ? next() : next(ApiError.notFound('Report not found')));
+// Startups load their startup; a mentor's reports belong to the mentor's own account
+const loadOwner = (req, res, next) => (req.user.role === 'startup' ? loadStartup(req, res, next) : next());
+const needOwner = (req, res, next) => (req.user.role !== 'startup' || req.startup ? next() : next(ApiError.notFound('Report not found')));
 
-router.use(protect, authorize('startup'));
+router.use(protect, authorize('startup', 'mentor'));
 
 router.get('/', tool.listTools);
 
-router.get('/reports/:id', validId, loadStartup, needStartup, tool.getReport);
-router.delete('/reports/:id', validId, loadStartup, needStartup, tool.deleteReport);
+router.get('/reports/:id', validId, loadOwner, needOwner, tool.getReport);
+router.delete('/reports/:id', validId, loadOwner, needOwner, tool.deleteReport);
 
 router.get('/:type', tool.getTool);
 router.get('/:type/reports', listOrEmpty, tool.listReports);
-router.post('/:type/reports', requireCompleteProfile, reportLimiter, deckUpload, tool.createReport);
+router.post('/:type/reports', requireCompleteProfileIfStartup, reportLimiter, deckUpload, tool.createReport);
 
 module.exports = router;

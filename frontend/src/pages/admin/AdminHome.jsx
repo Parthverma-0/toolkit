@@ -18,7 +18,7 @@ export default function AdminHome() {
 
   return (
     <div>
-      <PageHeader title="Overview" subtitle="Everything on Startup Toolkit at a glance, and what needs you." />
+      <PageHeader title="Overview" subtitle="Everything on FounderSpace at a glance, and what needs you." />
       <Async state={state}>
         {({ stats, openTickets, investors, pendingVideos }) => {
           const pendingInvestors = (investors?.pending || 0) + (investors?.infoRequired || 0)

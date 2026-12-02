@@ -119,7 +119,7 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
                     <div className="flex items-center gap-3">
                       {e.price > 0 && <span className="text-sm font-medium text-ink tabular-nums">Rs {e.price}</span>}
                       {e.capacity && <span className="text-sm text-ink-soft tabular-nums">{e.capacity} seats</span>}
-                      <StatusPill status={e.status === 'published' ? 'open' : e.status} label={e.status === 'published' ? 'Published' : undefined} />
+                      {e.status === 'published' && e.approval?.status === 'pending' ? <StatusPill status="requested" label="Waiting for approval" /> : e.status === 'published' && e.approval?.status === 'rejected' ? <StatusPill status="rejected" label="Not approved" /> : <StatusPill status={e.status === 'published' ? 'open' : e.status} label={e.status === 'published' ? 'Published' : undefined} />}
                     </div>
                   </button>
                 </li>
@@ -147,6 +147,7 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
               {viewing.venue && <Detail label="Venue">{viewing.venue}</Detail>}
               {viewing.meetingLink && <Detail label="Meeting link">{viewing.meetingLink}</Detail>}
               <Detail label="Who can join">{VISIBILITY.find((v) => v.id === viewing.visibility)?.label}</Detail>
+              {viewing.approval?.status === 'rejected' && <Detail label="Not approved because">{viewing.approval.reason}</Detail>}
               <Detail label="Registered">{attendees.filter((r) => r.status !== 'cancelled').length}{viewing.capacity ? ` of ${viewing.capacity}` : ''}</Detail>
             </dl>
             <div>
@@ -200,7 +201,7 @@ export function EventManager({ role = 'incubator', title = 'Events', subtitle })
             {draft.mode !== 'offline' && <Field label="Meeting link" htmlFor="evl" optional hint="Shown to registered attendees only."><TextInput id="evl" value={draft.meetingLink} placeholder="https://" onChange={(e) => setDraft({ ...draft, meetingLink: e.target.value })} /></Field>}
             <Field label="Capacity" htmlFor="evc" optional><TextInput id="evc" type="number" min={1} value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: e.target.value })} /></Field>
             {!isIncubator && (
-              <Field label="Ticket price (Rs)" htmlFor="evp" optional hint="Leave empty for a free event. Startups pay this to register; Startup Toolkit keeps 10% and you receive 90%. The price cannot change once someone has registered.">
+              <Field label="Ticket price (Rs)" htmlFor="evp" optional hint="Leave empty for a free event. Startups pay this to register; FounderSpace keeps 10% and you receive 90%. The price cannot change once someone has registered.">
                 <TextInput id="evp" type="number" min={50} max={50000} value={draft.price} disabled={Boolean(draft._id && draft.price)} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
               </Field>
             )}

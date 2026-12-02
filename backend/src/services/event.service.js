@@ -13,7 +13,8 @@ const visibilityFilter = async (user) => {
   }
   if (user.role === 'incubator' && user.incubator) or.push({ incubator: user.incubator });
 
-  return { $or: or };
+  // Events waiting for (or refused by) an admin are seen only by their organiser
+  return { $and: [{ $or: or }, { $or: [{ 'approval.status': { $nin: ['pending', 'rejected'] } }, { organizer: user._id }] }] };
 };
 
 // Organizer, or any seat holder of the organizing incubator

@@ -67,7 +67,7 @@ const money = (n) => `Rs ${Number(n).toLocaleString('en-IN')}`;
 const emailUser = async (to, subject, lines) => {
   if (!to) return;
   try {
-    await sendEmail({ to, subject, text: [...lines, '', `Open Startup Toolkit: ${config.clientUrl}/login`].join('\n') });
+    await sendEmail({ to, subject, text: [...lines, '', `Open FounderSpace: ${config.clientUrl}/login`].join('\n') });
   } catch (err) {
     console.error(`[mentoring] email to ${to} failed: ${err.message}`);
   }

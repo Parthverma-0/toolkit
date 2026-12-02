@@ -72,7 +72,7 @@ export default function InvestorSettings({ startup, reload }) {
         action={<Button size="sm" variant="secondary" onClick={open}><span className="inline-flex items-center gap-1.5"><Pencil size={14} /> Edit</span></Button>}
       >
         <p className="mb-5 max-w-3xl text-base text-ink-soft">
-          Registered investors can browse startups on Startup Toolkit. They see your name, sector, stage, location and description.
+          Registered investors can browse startups on FounderSpace. They see your name, sector, stage, location and description.
           Funding and revenue details are only shown if you allow it, and your contact details are only shared after you accept a connection.
         </p>
         <dl className="grid gap-3">

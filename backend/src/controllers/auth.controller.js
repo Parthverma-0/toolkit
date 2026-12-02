@@ -96,7 +96,7 @@ const mfaSetup = asyncHandler(async (req, res) => {
   const secret = totp.generateSecret();
   user.mfa.pendingSecret = totp.encrypt(secret);
   await user.save();
-  const issuer = 'Startup Toolkit Admin';
+  const issuer = 'FounderSpace Admin';
   res.json({ success: true, data: { secret, otpauthUri: totp.otpauthUri({ secret, account: user.email, issuer }) } });
 });
 

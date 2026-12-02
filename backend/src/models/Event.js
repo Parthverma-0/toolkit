@@ -23,6 +23,13 @@ const eventSchema = new mongoose.Schema(
     price: { type: Number, min: 0, default: 0 }, // ticket price in whole rupees, 0 = free (platform keeps 10% of paid tickets)
     visibility: { type: String, enum: ['public', 'incubator_only', 'cohort_only'], default: 'public' },
     status: { type: String, enum: ['draft', 'published', 'completed', 'cancelled'], default: 'draft' },
+    // A mentor's event goes live only after an admin approves it. Events made by admins and incubators are approved at once.
+    approval: {
+      status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'approved' },
+      reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      reviewedAt: Date,
+      reason: String,
+    },
 
     // Incubator CRM: planning, outcomes and participants
     coordinator: String,

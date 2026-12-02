@@ -17,6 +17,11 @@ const paymentSchema = new mongoose.Schema(
       event: { type: mongoose.Schema.Types.ObjectId, ref: 'Event' },
       session: { type: mongoose.Schema.Types.ObjectId, ref: 'MentoringSession' },
     },
+    // Set when a coupon was used: `amount` is what the buyer paid, `originalAmount` the list price
+    originalAmount: Number,
+    discount: Number,
+    coupon: { type: mongoose.Schema.Types.ObjectId, ref: 'Coupon' },
+    couponCode: String,
     razorpayOrderId: { type: String, required: true, unique: true },
     razorpayPaymentId: String,
     status: { type: String, enum: ['created', 'paid', 'failed', 'refunded'], default: 'created' },

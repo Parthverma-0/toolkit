@@ -5,6 +5,7 @@ const { pick } = require('../utils/object');
 const { getPagination, paginationMeta } = require('../utils/pagination');
 const { toPublicUrl, removeFile } = require('../services/storage.service');
 const events = require('../services/event.service');
+const { alertAdmins } = require('../services/adminAlert.service');
 
 const FIELDS = ['title', 'description', 'type', 'mode', 'venue', 'meetingLink', 'startsAt', 'endsAt', 'capacity', 'visibility', 'cohort', 'price'];
 const STATUS_TRANSITIONS = {
@@ -128,6 +129,12 @@ const updateEvent = asyncHandler(async (req, res) => {
   if (banner) data.bannerUrl = toPublicUrl(banner);
 
   event.set(data);
+  // Changing a live mentor event's key details puts it back in the approval queue
+  const KEY = ['title', 'description', 'startsAt', 'endsAt', 'price', 'venue', 'meetingLink', 'mode'];
+  if (req.user.role === 'mentor' && event.status === 'published' && KEY.some((k) => event.isModified(k))) {
+    event.approval = { status: 'pending' };
+    alertAdmins({ title: `Event changed, waiting for approval: ${event.title}`, lines: [`${req.user.name} edited "${event.title}".`], link: '/admin/events' });
+  }
   if (event.endsAt <= event.startsAt) throw ApiError.badRequest('endsAt must be after startsAt');
   await event.save();
   if (banner && oldBanner) await removeFile(oldBanner);
@@ -141,8 +148,18 @@ const changeStatus = asyncHandler(async (req, res) => {
   if (!STATUS_TRANSITIONS[event.status].includes(status)) throw ApiError.badRequest(`Cannot move a ${event.status} event to ${status}`);
   if (status === 'completed' && event.startsAt > new Date()) throw ApiError.badRequest("An event can't be completed before it starts");
   event.status = status;
+  // A mentor's event needs an admin's approval before anyone else can see or join it
+  const needsApproval = status === 'published' && req.user.role === 'mentor' && event.approval?.status !== 'approved';
+  if (needsApproval) event.approval = { status: 'pending' };
   await event.save();
-  res.json({ success: true, data: event });
+  if (needsApproval) {
+    alertAdmins({
+      title: `Event waiting for approval: ${event.title}`,
+      lines: [`${req.user.name} wants to publish "${event.title}".`],
+      link: '/admin/events',
+    });
+  }
+  res.json({ success: true, data: event, ...(needsApproval && { message: 'Sent to the FounderSpace team for approval. It goes live once approved.' }) });
 });
 
 // DELETE /api/events/:id  (drafts only; cancel published events instead)

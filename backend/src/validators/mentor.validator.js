@@ -1,11 +1,14 @@
 const { body, query, param } = require('express-validator');
 const { SECTORS, VIDEO_CATEGORIES } = require('../utils/constants');
 const { toArray, toJson } = require('../utils/multipart');
+const { normalizePhone } = require('../utils/phone');
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const upsertProfile = [
+  body('phone').optional({ values: 'falsy' }).custom((v) => Boolean(normalizePhone(v))).withMessage('Enter a valid mobile number')
+    .customSanitizer(normalizePhone),
   body('designation').optional().isString().trim().isLength({ max: 100 }),
   body('organization').optional().isString().trim().isLength({ max: 150 }),
   body('bio').optional().isString().trim().isLength({ max: 2000 }),

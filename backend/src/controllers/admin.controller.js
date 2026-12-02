@@ -8,6 +8,7 @@ const { getPagination, paginationMeta } = require('../utils/pagination');
 const { SEATS_PER_UNIT } = require('../utils/constants');
 const { notify } = require('../services/notification.service');
 const { sendEmail } = require('../services/messaging.service');
+const { profileApproved } = require('../services/emailTemplates');
 const config = require('../config');
 const removal = require('../services/userRemoval.service');
 
@@ -140,7 +141,10 @@ const verifyMentor = asyncHandler(async (req, res) => {
       ? 'Startups can now find you and book your sessions. Make sure your session types and weekly availability are set.'
       : 'Your profile is hidden from startups until it is verified again. Contact support if you think this is a mistake.';
     await notify(user._id, { type: 'verification', title, body: text, link: '/mentor/profile' });
-    sendEmail({ to: user.email, subject: title, text: `Hi ${user.name},\n\n${text}\n\n${config.clientUrl}/login` })
+    const mail = approved
+      ? profileApproved({ name: user.name, loginUrl: `${config.clientUrl}/login` })
+      : { subject: title, text: `Hi ${user.name},\n\n${text}\n\n${config.clientUrl}/login` };
+    sendEmail({ to: user.email, ...mail })
       .catch((err) => console.error(`[admin] mentor verification email to ${user.email} failed: ${err.message}`));
   }
   res.json({ success: true, data: profile });
@@ -172,8 +176,8 @@ const setUserStatus = asyncHandler(async (req, res) => {
   const updated = await User.findByIdAndUpdate(user._id, update, { new: true });
   await logAction(req, suspending ? 'suspend' : 'reactivate', user, req.body.reason);
   const text = suspending
-    ? `Your Startup Toolkit account has been suspended.${req.body.reason ? ` Reason: ${req.body.reason}` : ''}\nContact support if you think this is a mistake.`
-    : 'Your Startup Toolkit account is active again. You can sign in.';
+    ? `Your FounderSpace account has been suspended.${req.body.reason ? ` Reason: ${req.body.reason}` : ''}\nContact support if you think this is a mistake.`
+    : 'Your FounderSpace account is active again. You can sign in.';
   sendEmail({ to: user.email, subject: suspending ? 'Your account has been suspended' : 'Your account is active again', text })
     .catch((err) => console.error(`[admin] status email to ${user.email} failed: ${err.message}`));
   res.json({ success: true, data: updated });

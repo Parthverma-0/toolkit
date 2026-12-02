@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import CouponBox from '../../components/dashboard/CouponBox.jsx'
 import { ExternalLink } from 'lucide-react'
 import { Badge, Card, Empty } from '../../components/dashboard/Card.jsx'
 import { Button, Chips, Detail, Drawer, PageHeader, SearchInput, StatusPill, Tabs, useToast } from '../../components/dashboard/ui.jsx'
@@ -167,6 +168,7 @@ function MySessions({ sessions, reload }) {
   const { user } = useAuth()
   const [selected, setSelected] = useState(null)
   const [rating, setRating] = useState(0)
+  const [coupon, setCoupon] = useState('')
   const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -195,7 +197,7 @@ function MySessions({ sessions, reload }) {
 
   const pay = (s) => act(async () => {
     try {
-      const order = (await post('/payments/session-orders', { sessionId: s._id })).data
+      const order = (await post('/payments/session-orders', { sessionId: s._id, couponCode: coupon || undefined })).data
       await payForOrder(order, { name: user?.name, email: user?.email })
       toast('Payment received. Your session is confirmed.')
     } catch (err) {
@@ -208,7 +210,7 @@ function MySessions({ sessions, reload }) {
 
   const row = (s) => (
     <li key={s._id}>
-      <button type="button" onClick={() => { setSelected(s); setRating(s.feedback?.rating || 0); setComment(''); setError('') }}
+      <button type="button" onClick={() => { setSelected(s); setCoupon(''); setRating(s.feedback?.rating || 0); setComment(''); setError('') }}
         className="flex w-full flex-wrap items-center justify-between gap-3 py-3 text-left hover:bg-brand-soft/60">
         <div className="flex items-center gap-3">
           <Avatar src={s.mentorPhoto} name={s.mentor?.name} size={40} />
@@ -251,6 +253,7 @@ function MySessions({ sessions, reload }) {
             {s.status === 'proposed' && (
               <Button disabled={busy} onClick={() => act(() => patch(`/mentoring/sessions/${s._id}/accept`, {}), 'New time accepted')}>Accept new time</Button>
             )}
+            {payable && s.price > 0 && <div className="mr-auto"><CouponBox purpose="session" amount={s.price} value={coupon} onChange={setCoupon} disabled={busy} /></div>}
             {payable && <Button disabled={busy} onClick={() => pay(s)}>Pay {priceLabel(s.price)}</Button>}
             {s.status === 'completed' && !s.feedback?.rating && (
               <Button disabled={!rating || busy}

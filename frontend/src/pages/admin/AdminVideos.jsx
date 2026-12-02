@@ -7,6 +7,7 @@ import { ErrorText, Field, Textarea } from '../../components/ui/Field.jsx'
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
 import { errorMessage, get, patch } from '../../api/client.js'
+import ExportButton from '../../components/admin/ExportButton.jsx'
 import { formatDate, formatDuration, formatINR, humanize } from '../../utils/format.js'
 
 const FILTERS = [{ id: 'pending', label: 'Waiting for approval' }, { id: 'published', label: 'Approved' }, { id: 'rejected', label: 'Rejected' }]
@@ -25,6 +26,7 @@ export default function AdminVideos() {
   return (
     <div>
       <PageHeader title="Videos" subtitle="Watch each video and approve it before founders can see or buy it." />
+      <div className="mb-3"><ExportButton kind="videos" params={{ status: status || undefined, q: q || undefined }} label="Download videos (CSV)" /></div>
       <div className="mb-5 grid gap-3 lg:grid-cols-[1fr_auto] lg:items-center">
         <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1) }} placeholder="Search by title or mentor" />
         <Chips options={FILTERS} value={status} onChange={(v) => { setStatus(v); setPage(1) }} />

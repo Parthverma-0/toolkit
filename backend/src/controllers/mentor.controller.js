@@ -9,10 +9,13 @@ const { alertAdmins } = require('../services/adminAlert.service');
 const PROFILE_FIELDS = ['designation', 'organization', 'bio', 'yearsOfExperience', 'expertise', 'sectors', 'linkedin', 'website', 'availability', 'offerings'];
 const PUBLIC_USER_FIELDS = 'name avatar';
 
+// The mentor's own view carries their mobile number (kept on the account, never shown to founders)
+const withPhone = (profile, user) => (profile ? { ...profile.toObject(), phone: user.phone || '' } : { phone: user.phone || '' });
+
 // GET /api/mentors/me/profile
 const getMyProfile = asyncHandler(async (req, res) => {
   const profile = await MentorProfile.findOne({ user: req.user._id }).populate('user', PUBLIC_USER_FIELDS);
-  res.json({ success: true, data: profile }); // null until the mentor fills it in
+  res.json({ success: true, data: withPhone(profile, req.user) }); // only the phone until the mentor fills the profile in
 });
 
 // PUT /api/mentors/me/profile  (multipart, optional `photo` file) - create or update
@@ -27,6 +30,14 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
   // A profile photo is compulsory: founders choose mentors by it
   if (!photo && !existing?.photo) throw ApiError.badRequest('A profile photo is required').withCode('VALIDATION_ERROR');
   if (photo) update.photo = toPublicUrl(photo);
+  // A mobile number is compulsory too; it lives on the account, taken as entered (no OTP)
+  const phone = req.body.phone || req.user.phone;
+  if (!phone) throw ApiError.badRequest('A mobile number is required').withCode('VALIDATION_ERROR');
+  if (phone !== req.user.phone) {
+    req.user.phone = phone;
+    req.user.isPhoneVerified = false;
+    await req.user.save();
+  }
 
   const profile = await MentorProfile.findOneAndUpdate(
     { user: req.user._id },
@@ -48,7 +59,7 @@ const upsertMyProfile = asyncHandler(async (req, res) => {
       link: '/admin/mentors',
     });
   }
-  res.json({ success: true, data: profile });
+  res.json({ success: true, data: withPhone(profile, req.user) });
 });
 
 // GET /api/mentors?expertise=&sector=&q=&page=&limit=

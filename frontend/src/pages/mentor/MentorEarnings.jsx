@@ -18,7 +18,7 @@ function EarningsView({ data, reload }) {
   const { summary, sales, payouts, payoutDetails } = data
   return (
     <div>
-      <PageHeader title="Earnings" subtitle="Your video and event ticket sales. Startup Toolkit keeps 20% on videos and 10% on event tickets, and pays you the rest." />
+      <PageHeader title="Earnings" subtitle="Your video and event ticket sales. FounderSpace keeps 20% on videos and 10% on event tickets, and pays you the rest." />
       <div className="mb-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <Card><Stat value={summary.sales} label="Sales" /></Card>
         <Card><Stat value={money(summary.earned)} label="Your earnings (80%)" /></Card>
@@ -44,7 +44,7 @@ function EarningsView({ data, reload }) {
             )}
           </Card>
           <Card title="Payouts received">
-            {payouts.length === 0 ? <Empty>No payouts yet. Startup Toolkit transfers your balance to the account below.</Empty> : (
+            {payouts.length === 0 ? <Empty>No payouts yet. FounderSpace transfers your balance to the account below.</Empty> : (
               <ul className="divide-y divide-line">
                 {payouts.map((p) => (
                   <li key={p._id} className="flex items-center justify-between gap-2 py-3">

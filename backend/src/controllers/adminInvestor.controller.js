@@ -3,6 +3,7 @@ const {
 } = require('../models');
 const config = require('../config');
 const { sendEmail } = require('../services/messaging.service');
+const { profileApproved } = require('../services/emailTemplates');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { getPagination, paginationMeta } = require('../utils/pagination');
@@ -179,7 +180,10 @@ const setVerification = asyncHandler(async (req, res) => {
   if (messages[status]) {
     const [title, text] = messages[status];
     await notify(user._id, { type: 'verification', title, body: text, link: '/investor/settings?tab=verification' });
-    sendEmail({ to: user.email, subject: title, text: `Hi ${user.name},\n\n${text}\n\n${config.clientUrl}/login` })
+    const mail = status === 'verified'
+      ? profileApproved({ name: user.name, loginUrl: `${config.clientUrl}/login` })
+      : { subject: title, text: `Hi ${user.name},\n\n${text}\n\n${config.clientUrl}/login` };
+    sendEmail({ to: user.email, ...mail })
       .catch((err) => console.error(`[admin] investor decision email to ${user.email} failed: ${err.message}`));
   }
   const action = { verified: 'verify_investor', rejected: 'reject_investor', info_required: 'investor_info_requested' }[status];

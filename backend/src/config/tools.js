@@ -1,4 +1,4 @@
-const { TOOL_REPORT_PRICE } = require('./pricing');
+const { toolPrice } = require('./pricing');
 // Dashboard tools. Each tool asks only for the inputs it needs (`fields`, rendered as a form by the
 // frontend), then writes a formal report from those inputs plus the startup's profile.
 // `brief` and `outline` are prompt material for the AI and are never sent to the browser.
@@ -192,7 +192,7 @@ const TOOLS = [
         help: 'Revenue streams and how each is charged.', placeholder: 'Monthly subscription per clinic; one-time setup fee of INR 5,000.' },
       { name: 'pricing', label: 'Price per customer', type: 'text', required: true, placeholder: 'INR 1,999 per month' },
       { name: 'currentNumbers', label: 'Current numbers', type: 'textarea',
-        help: 'Monthly revenue, customers, costs and growth today. Metrics you logged on Startup Toolkit are included automatically.' },
+        help: 'Monthly revenue, customers, costs and growth today. Metrics you logged on FounderSpace are included automatically.' },
       { name: 'growth', label: 'Expected growth', type: 'textarea', placeholder: 'Add 40 clinics a month this year, 100 a month next year' },
       { name: 'costs', label: 'Team and main costs', type: 'textarea', help: 'Current team, hiring plan, salaries, tools, rent, marketing.' },
       { name: 'cash', label: 'Cash and fundraising', type: 'text', placeholder: 'INR 60 lakh in the bank; raising INR 3 crore in Q2' },
@@ -239,7 +239,7 @@ const TOOLS = [
   },
 ];
 
-const publicTool = ({ brief, outline, webSearch, ...tool }) => ({ ...tool, price: TOOL_REPORT_PRICE, status: 'available' });
+const publicTool = ({ brief, outline, webSearch, ...tool }) => ({ ...tool, price: toolPrice(tool.type), status: 'available' });
 
 module.exports = {
   TOOLS,

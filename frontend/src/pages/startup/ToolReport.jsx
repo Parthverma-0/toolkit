@@ -6,17 +6,20 @@ import { Button, useToast } from '../../components/dashboard/ui.jsx'
 import useApi from '../../hooks/useApi.js'
 import { del, errorMessage, get } from '../../api/client.js'
 import { formatDateTime } from '../../utils/format.js'
+import { useAuth } from '../../context/AuthContext.jsx'
+import { toolsBase } from '../../constants/tools.js'
 import { reportBlob, reportFileName, saveBlob } from '../../reports/download.js'
 
 // One saved report: PDF preview, download, run again with the same inputs, delete.
 export default function ToolReport() {
   const { type, id } = useParams()
+  const { user } = useAuth()
   const report = useApi(() => get(`/tools/reports/${id}`).then((r) => r.data), [id])
   const tool = useApi(() => get(`/tools/${type}`).then((r) => r.data), [type])
 
   return (
     <div>
-      <Link to={`/startup/tools/${type}`} className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-brand">
+      <Link to={`${toolsBase(user)}/${type}`} className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-brand">
         <ArrowLeft size={16} aria-hidden="true" /> Back to {tool.data?.name ?? 'the tool'}
       </Link>
       <Async state={report} label="Loading report...">
@@ -28,6 +31,7 @@ export default function ToolReport() {
 
 function ReportView({ submission, type, fields }) {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const toast = useToast()
   const report = { ...submission.output, generatedAt: submission.output?.generatedAt ?? submission.createdAt }
   const [pdf, setPdf] = useState({ blob: null, url: '', error: '' })
@@ -56,7 +60,7 @@ function ReportView({ submission, type, fields }) {
     try {
       await del(`/tools/reports/${submission._id}`)
       toast?.('Report deleted')
-      navigate(`/startup/tools/${type}`, { replace: true })
+      navigate(`${toolsBase(user)}/${type}`, { replace: true })
     } catch (err) {
       setDeleting(false)
       toast?.(errorMessage(err), 'error')
@@ -78,7 +82,7 @@ function ReportView({ submission, type, fields }) {
           <Button disabled={!pdf.blob} onClick={() => saveBlob(pdf.blob, reportFileName(report))}>
             <span className="flex items-center gap-2"><Download size={18} aria-hidden="true" /> Download PDF</span>
           </Button>
-          <Button variant="secondary" onClick={() => navigate(`/startup/tools/${type}`, { state: { input: submission.input } })}>
+          <Button variant="secondary" onClick={() => navigate(`${toolsBase(user)}/${type}`, { state: { input: submission.input } })}>
             <span className="flex items-center gap-2"><RotateCcw size={18} aria-hidden="true" /> Run again</span>
           </Button>
           {confirmDelete ? (
@@ -112,7 +116,7 @@ function ReportView({ submission, type, fields }) {
 
         <aside className="rounded-xl border border-line bg-white p-6">
           <h2 className="text-lg font-bold text-ink">Inputs used</h2>
-          <p className="mt-1 text-sm text-ink-soft">Plus your startup profile, founders, metrics and achievements.</p>
+          <p className="mt-1 text-sm text-ink-soft">{user?.role === 'mentor' ? 'Plus your mentor profile.' : 'Plus your startup profile, founders, metrics and achievements.'}</p>
           <dl className="mt-4 space-y-4">
             {inputs.map((f) => (
               <div key={f.name}>

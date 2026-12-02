@@ -1,7 +1,15 @@
 // Prices and platform share, in whole rupees. One place so the API, the validators and the
 // frontend (via GET /api/payments/pricing) all agree.
+const TOOL_PREMIUM_PRICE = Number(process.env.TOOL_PREMIUM_PRICE) || 599;
+const TOOL_REPORT_PRICE = Number(process.env.TOOL_REPORT_PRICE) || 199;
+const TOOL_PREMIUM_TYPES = ['financial_projections', 'pitch_deck_review'];
+
 module.exports = {
-  TOOL_REPORT_PRICE: Number(process.env.TOOL_REPORT_PRICE) || 200,
+  // Tool reports: Rs 199 each, Rs 599 for the two heavy ones (financial projections, pitch deck review)
+  TOOL_REPORT_PRICE,
+  TOOL_PREMIUM_PRICE,
+  TOOL_PREMIUM_TYPES,
+  toolPrice: (type) => (TOOL_PREMIUM_TYPES.includes(type) ? TOOL_PREMIUM_PRICE : TOOL_REPORT_PRICE),
   VIDEO_MIN_PRICE: 499,
   VIDEO_MAX_PRICE: 5000,
   SERIES_MAX_PRICE: 5000,

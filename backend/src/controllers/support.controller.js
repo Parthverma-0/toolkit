@@ -89,8 +89,8 @@ const updateTicket = asyncHandler(async (req, res) => {
     try {
       await sendEmail({
         to: ticket.email,
-        subject: `Re: ${ticket.subject || 'your Startup Toolkit support message'}`,
-        text: `Hi ${ticket.name},\n\n${reply}\n\n--\nStartup Toolkit support\n${config.clientUrl}\n\nYour message:\n${ticket.message}`,
+        subject: `Re: ${ticket.subject || 'your FounderSpace support message'}`,
+        text: `Hi ${ticket.name},\n\n${reply}\n\n--\nFounderSpace support\n${config.clientUrl}\n\nYour message:\n${ticket.message}`,
       });
     } catch (err) {
       emailed = false;

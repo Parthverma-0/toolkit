@@ -8,6 +8,7 @@ import { durationLabel, priceLabel } from '../../components/dashboard/OfferingsE
 import useApi from '../../hooks/useApi.js'
 import useDebounced from '../../hooks/useDebounced.js'
 import { errorMessage, get, patch } from '../../api/client.js'
+import ExportButton from '../../components/admin/ExportButton.jsx'
 import { formatDate, humanize } from '../../utils/format.js'
 
 const FILTERS = [{ id: 'false', label: 'Waiting for approval' }, { id: 'true', label: 'Approved' }, { id: '', label: 'All' }]
@@ -40,6 +41,7 @@ export default function AdminMentors() {
   return (
     <div>
       <PageHeader title="Mentors" subtitle="Approve mentor profiles. Founders only see approved mentors who have session types and availability." />
+      <div className="mb-3"><ExportButton kind="mentors" params={{ verified: verified || undefined, q: q || undefined }} label="Download mentors (CSV)" /></div>
       <div className="mb-5 grid gap-3 lg:grid-cols-[1fr_auto] lg:items-center">
         <SearchInput value={q} onChange={(v) => { setQ(v); setPage(1) }} placeholder="Search by name or email" />
         <Chips options={FILTERS} value={verified} onChange={(v) => { setVerified(v); setPage(1) }} />

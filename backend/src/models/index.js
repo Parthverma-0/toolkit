@@ -11,6 +11,7 @@ module.exports = {
   VideoSeries: require('./VideoSeries'),
   Purchase: require('./Purchase'),
   Payment: require('./Payment'),
+  Coupon: require('./Coupon'),
   Payout: require('./Payout'),
   AdminAction: require('./AdminAction'),
   MentoringSession: require('./MentoringSession'),
