@@ -61,7 +61,10 @@ async function generate({ system, user, json = false, temperature = 0.5 }) {
 
   const choice = data.choices?.[0];
   const text = choice?.message?.content || '';
-  if (!text) throw new ApiError(502, 'The report could not be generated. Please try again.').withCode('AI_FAILED');
+  if (!text) {
+    console.error('[deepseek] empty answer', choice?.finish_reason, JSON.stringify(data.usage));
+    throw new ApiError(502, 'The report could not be generated. Please try again.').withCode('AI_FAILED');
+  }
 
   return { text, model: data.model || config.deepseek.model, finishReason: choice.finish_reason, usage: data.usage };
 }

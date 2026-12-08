@@ -46,8 +46,8 @@ module.exports = {
   deepseek: {
     apiKey: process.env.DEEPSEEK_API_KEY,
     baseUrl: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
-    model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
-    maxTokens: Number(process.env.DEEPSEEK_MAX_TOKENS) || 8192,
+    model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
+    maxTokens: Number(process.env.DEEPSEEK_MAX_TOKENS) || 32000,
     timeoutMs: Number(process.env.DEEPSEEK_TIMEOUT_MS) || 240000,
   },
   // Payments (Razorpay). Amounts everywhere in the API are whole rupees; Razorpay gets paise.

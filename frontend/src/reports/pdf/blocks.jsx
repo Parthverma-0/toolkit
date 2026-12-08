@@ -8,7 +8,11 @@ import { FILLS, FONT, INK, MUTED, RULE_LIGHT, TEXT } from '../theme.js'
 export const CONTENT_WIDTH = 499 // A4 width minus 48pt margins
 
 const body = { fontFamily: FONT.regular, fontSize: 10.5, lineHeight: 1.55, color: TEXT }
-const fmt = (v, unit = '') => (typeof v === 'number' ? `${v.toLocaleString('en-IN')}${unit}` : `${v ?? ''}${unit}`)
+// "12%" stays joined; word units get a space: "380 INR lakh"
+const fmt = (v, unit = '') => {
+  const value = typeof v === 'number' ? v.toLocaleString('en-IN') : `${v ?? ''}`
+  return /^[A-Za-z]/.test(unit) ? `${value} ${unit}` : `${value}${unit}`
+}
 
 const TableCaption = ({ n, title }) => (title ? (
   <Text style={{ fontFamily: FONT.bold, fontSize: 9.5, marginBottom: 5 }}>Table {n}. <Text style={{ fontFamily: FONT.regular }}>{title}</Text></Text>
@@ -89,7 +93,7 @@ function Table({ title, _n, note, columns = [], rows = [], widths }) {
   const w = widths ?? columns.map(() => 1)
   return (
     <View style={{ marginVertical: 4 }}>
-      <View wrap={false} minPresenceAhead={40}>
+      <View minPresenceAhead={40}>
         <TableCaption n={_n} title={title} />
         <View style={{ flexDirection: 'row', borderTopWidth: 1.5, borderBottomWidth: 1, borderColor: INK }}>
           {columns.map((c, i) => (
@@ -98,7 +102,7 @@ function Table({ title, _n, note, columns = [], rows = [], widths }) {
         </View>
       </View>
       {rows.map((r, ri) => (
-        <View key={ri} wrap={false} style={{ flexDirection: 'row', borderBottomWidth: ri === rows.length - 1 ? 1.5 : 0.5, borderColor: ri === rows.length - 1 ? INK : RULE_LIGHT }}>
+        <View key={ri} style={{ flexDirection: 'row', borderBottomWidth: ri === rows.length - 1 ? 1.5 : 0.5, borderColor: ri === rows.length - 1 ? INK : RULE_LIGHT }}>
           {r.map((cell, ci) => (
             <Text key={ci} style={{ flex: w[ci], fontSize: 9, lineHeight: 1.4, paddingVertical: 5, paddingRight: 6, fontFamily: ci === 0 ? FONT.bold : FONT.regular }}>{cell}</Text>
           ))}

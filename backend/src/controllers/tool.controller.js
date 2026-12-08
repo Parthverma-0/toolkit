@@ -1,5 +1,6 @@
 const { ToolSubmission, Payment } = require('../models');
 const ApiError = require('../utils/ApiError');
+const { TOOL_PAYWALL } = require('../config/pricing');
 const asyncHandler = require('../utils/asyncHandler');
 const { listPublic, findTool, publicTool } = require('../config/tools');
 const deepseek = require('../services/deepseek.service');
@@ -72,7 +73,10 @@ const createReport = asyncHandler(async (req, res) => {
   if (!deepseek.isConfigured()) throw deepseek.notConfigured();
 
   // Paid first (Razorpay, Rs 199 or 599 by tool). The payment is reserved for this report and handed back if generation fails.
-  const payment = await payments.claimToolPayment({ user: req.user, toolType: tool.type, paymentId: req.body.paymentId });
+  // While the paywall is off (the default for now) no payment is needed.
+  const payment = TOOL_PAYWALL
+    ? await payments.claimToolPayment({ user: req.user, toolType: tool.type, paymentId: req.body.paymentId })
+    : null;
   let submission;
   try {
     const output = await generateReport({ tool, startup: req.startup, user: req.user, input, file });
@@ -87,10 +91,10 @@ const createReport = asyncHandler(async (req, res) => {
       status: 'completed',
     });
   } catch (err) {
-    await payments.releaseToolPayment(payment);
+    if (payment) await payments.releaseToolPayment(payment);
     throw err;
   }
-  await Payment.updateOne({ _id: payment._id }, { consumedBy: submission._id });
+  if (payment) await Payment.updateOne({ _id: payment._id }, { consumedBy: submission._id });
   res.status(201).json({ success: true, data: submission });
 });
 

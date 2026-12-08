@@ -290,10 +290,10 @@ async function fulfil(payment) {
   }
 }
 
-// created -> paid exactly once, then fulfil
+// created -> paid exactly once, then fulfil. 'failed' counts too: Checkout lets the buyer retry the same order.
 async function markPaid(orderId, paymentId) {
   const payment = await Payment.findOneAndUpdate(
-    { razorpayOrderId: orderId, status: 'created' },
+    { razorpayOrderId: orderId, status: { $in: ['created', 'failed'] } },
     { status: 'paid', razorpayPaymentId: paymentId, paidAt: new Date() },
     { new: true },
   ) || await Payment.findOne({ razorpayOrderId: orderId });

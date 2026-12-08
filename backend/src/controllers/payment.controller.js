@@ -11,8 +11,8 @@ const { findTool } = require('../config/tools');
 const getPricing = (req, res) => res.json({
   success: true,
   data: {
-    toolReport: pricing.TOOL_REPORT_PRICE,
-    toolPremium: pricing.TOOL_PREMIUM_PRICE,
+    toolReport: pricing.toolPrice('marketing_plan'), // 0 while tools are free
+    toolPremium: pricing.toolPrice('pitch_deck_review'),
     videoMin: pricing.VIDEO_MIN_PRICE,
     videoMax: pricing.VIDEO_MAX_PRICE,
     seriesMax: pricing.SERIES_MAX_PRICE,

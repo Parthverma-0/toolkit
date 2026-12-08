@@ -4,12 +4,19 @@ const TOOL_PREMIUM_PRICE = Number(process.env.TOOL_PREMIUM_PRICE) || 599;
 const TOOL_REPORT_PRICE = Number(process.env.TOOL_REPORT_PRICE) || 199;
 const TOOL_PREMIUM_TYPES = ['financial_projections', 'pitch_deck_review'];
 
+// Tool reports are free for now. Set TOOL_PAYWALL=on to charge the prices above again.
+const TOOL_PAYWALL = process.env.TOOL_PAYWALL === 'on';
+
 module.exports = {
+  TOOL_PAYWALL,
   // Tool reports: Rs 199 each, Rs 599 for the two heavy ones (financial projections, pitch deck review)
   TOOL_REPORT_PRICE,
   TOOL_PREMIUM_PRICE,
   TOOL_PREMIUM_TYPES,
-  toolPrice: (type) => (TOOL_PREMIUM_TYPES.includes(type) ? TOOL_PREMIUM_PRICE : TOOL_REPORT_PRICE),
+  toolPrice: (type) => {
+    if (!TOOL_PAYWALL) return 0;
+    return TOOL_PREMIUM_TYPES.includes(type) ? TOOL_PREMIUM_PRICE : TOOL_REPORT_PRICE;
+  },
   VIDEO_MIN_PRICE: 499,
   VIDEO_MAX_PRICE: 5000,
   SERIES_MAX_PRICE: 5000,

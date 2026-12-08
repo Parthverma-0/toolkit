@@ -60,6 +60,7 @@ function ToolForm({ tool }) {
   // A payment that went through but whose report failed stays usable: no second charge
   const [paidId, setPaidId] = useState(null)
   const [coupon, setCoupon] = useState('')
+  const free = tool.price === 0 // paywall switched off on the server
 
   const set = (name, v) => {
     setValues((prev) => ({ ...prev, [name]: v }))
@@ -81,7 +82,7 @@ function ToolForm({ tool }) {
     setFormError('')
     if (!validate()) return
     let paymentId = paidId
-    if (!paymentId) {
+    if (!paymentId && !free) {
       setPaying(true)
       try {
         const order = (await post('/payments/tool-orders', { toolType: tool.type, couponCode: coupon || undefined })).data
@@ -107,7 +108,7 @@ function ToolForm({ tool }) {
       setBusy(false)
       if (isProfileRequired(err)) return
       setErrors(fieldErrors(err))
-      setFormError(`${errorMessage(err)} Your payment is safe: press the button again to retry without paying again.`)
+      setFormError(free ? errorMessage(err) : `${errorMessage(err)} Your payment is safe: press the button again to retry without paying again.`)
     }
   }
 
@@ -142,13 +143,13 @@ function ToolForm({ tool }) {
         <p role="alert" className="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{formError}</p>
       )}
 
-      {!paidId && <div className="mt-8"><CouponBox purpose="tool_report" amount={tool.price} value={coupon} onChange={setCoupon} disabled={paying} /></div>}
+      {!paidId && !free && <div className="mt-8"><CouponBox purpose="tool_report" amount={tool.price} value={coupon} onChange={setCoupon} disabled={paying} /></div>}
       <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-line pt-6">
         <Button type="submit" disabled={paying}>
-          {paying ? 'Opening payment...' : paidId ? 'Generate report (already paid)' : (coupon ? 'Pay and generate' : `Pay ${formatINR(tool.price)} and generate`)}
+          {free ? 'Generate report' : paying ? 'Opening payment...' : paidId? 'Generate report (already paid)' : (coupon ? 'Pay and generate' : `Pay ${formatINR(tool.price)} and generate`)}
         </Button>
         <p className="text-sm text-ink-soft">
-          {complete ? 'Secure payment by Razorpay. Takes about a minute. The report is saved under "Your reports".' : 'You will be asked to complete your startup profile first.'}
+          {complete ? `${free ? '' : 'Secure payment by Razorpay. '}Takes about a minute. The report is saved under "Your reports".` :'You will be asked to complete your startup profile first.'}
         </p>
       </div>
     </form>

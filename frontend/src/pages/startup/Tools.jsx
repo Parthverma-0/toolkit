@@ -43,7 +43,9 @@ export default function Tools() {
               {!complete && <Lock size={16} strokeWidth={2} aria-hidden="true" />}
               Open
             </button>
-            <p className="mt-2.5 text-center text-sm text-ink-soft">{formatINR(priceOf(type))} per report</p>
+            <p className="mt-2.5 text-center text-sm text-ink-soft">
+              {pricing.data ? (priceOf(type) ? `${formatINR(priceOf(type))} per report` : 'Free') : ' '}
+            </p>
           </article>
         ))}
       </div>

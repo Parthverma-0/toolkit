@@ -74,7 +74,7 @@ export const FAQS = [
   {
     id: 'su-tools', audience: 'startup', topic: 'tools',
     q: 'How do the Tools work?',
-    a: 'Open Tools, pick one, fill in the form, pay through Razorpay (Rs 199 per tool, Rs 599 for Financial Projections and Pitch Deck Review) and the report is written for you as a formal PDF you can download and share. If a report fails to generate after you have paid, your payment is kept: press the button again to retry without paying twice. Reports are limited per hour, so review your answers before generating.',
+    a: 'Open Tools, pick one, fill in the form and the report is written for you as a formal PDF you can download and share. The tools are free to use at the moment. Reports are limited per hour, so review your answers before generating.',
     keywords: ['tool', 'report', 'generate', 'pdf', 'ai', 'deepseek', 'pay', 'price', 'razorpay', 'pitch', 'business plan', 'limit'],
   },
   {

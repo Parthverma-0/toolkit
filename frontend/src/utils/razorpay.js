@@ -23,6 +23,8 @@ const loadCheckout = () => {
 const openCheckout = async (order, { name, email } = {}) => {
   await loadCheckout()
   return new Promise((resolve, reject) => {
+    // A failed attempt keeps the window open for a retry, so only report it once the window is closed
+    let failure
     const rzp = new window.Razorpay({
       key: order.keyId,
       order_id: order.orderId,
@@ -33,9 +35,9 @@ const openCheckout = async (order, { name, email } = {}) => {
       prefill: { name, email },
       theme: { color: '#2563eb' },
       handler: resolve,
-      modal: { ondismiss: () => reject({ cancelled: true }) },
+      modal: { ondismiss: () => reject(failure || { cancelled: true }) },
     })
-    rzp.on('payment.failed', (res) => reject(new Error(res?.error?.description || 'The payment failed. You have not been charged.')))
+    rzp.on('payment.failed', (res) => { failure = new Error(res?.error?.description || 'The payment failed. You have not been charged.') })
     rzp.open()
   })
 }
