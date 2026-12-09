@@ -179,7 +179,13 @@ function CompleteProfileModal({ reason, existing, onClose, onDone }) {
       })
       if (startupSaved) await patch('/startups/me', startupBody)
       else {
-        await post('/startups/me', startupBody)
+        try {
+          await post('/startups/me', startupBody)
+        } catch (err) {
+          // Already created by an earlier attempt whose founder step failed: update it instead
+          if (err?.response?.status !== 409) throw err
+          await patch('/startups/me', startupBody)
+        }
         setStartupSaved(true) // a retry after a founder error must not create it twice
       }
       await put('/startups/me/founders/primary', toFormData({
