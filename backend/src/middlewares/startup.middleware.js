@@ -20,8 +20,15 @@ const requireCompleteProfile = [
   (req, res, next) => (req.startup?.isProfileComplete ? next() : next(profileIncomplete())),
 ];
 
-// Same gate; kept as a separate name for routes that only need the startup to exist
+// Same gate; kept as a separate name for routes that need a complete profile
 const requireStartup = requireCompleteProfile;
+
+// Startup must exist but may be incomplete. Used by the route that saves the founder's mobile
+// number, which is what completes the profile (requiring completeness there would deadlock).
+const requireExistingStartup = [
+  loadStartup,
+  (req, res, next) => (req.startup ? next() : next(ApiError.notFound('Create your startup profile first'))),
+];
 
 // For routes shared with other roles (mentoring, events): only startups go through the gate
 const requireCompleteProfileIfStartup = (req, res, next) => {
@@ -41,5 +48,5 @@ const listOrEmpty = (req, res, next) => {
 };
 
 module.exports = {
-  requireStartup, loadStartup, requireCompleteProfile, requireCompleteProfileIfStartup, listOrEmpty,
+  requireStartup, requireExistingStartup, loadStartup, requireCompleteProfile, requireCompleteProfileIfStartup, listOrEmpty,
 };

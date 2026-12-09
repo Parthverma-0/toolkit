@@ -12,7 +12,7 @@ const validators = require('../validators/startup.validator');
 const cohortValidators = require('../validators/cohort.validator');
 const validate = require('../middlewares/validate.middleware');
 const { protect, authorize } = require('../middlewares/auth.middleware');
-const { requireStartup, loadStartup, listOrEmpty } = require('../middlewares/startup.middleware');
+const { requireStartup, requireExistingStartup, loadStartup, listOrEmpty } = require('../middlewares/startup.middleware');
 const { startupLogoUpload, founderPhotoUpload } = require('../middlewares/upload.middleware');
 
 router.use(protect, authorize('startup'));
@@ -25,7 +25,7 @@ router.route('/me')
 
 // Founder profiles
 router.get('/me/founders', listOrEmpty, founder.listFounders);
-router.put('/me/founders/primary', requireStartup, founderPhotoUpload, validators.upsertPrimaryFounder, validate, founder.upsertPrimaryFounder);
+router.put('/me/founders/primary', requireExistingStartup, founderPhotoUpload, validators.upsertPrimaryFounder, validate, founder.upsertPrimaryFounder);
 router.post('/me/founders', requireStartup, founderPhotoUpload, validators.addCoFounder, validate, founder.addCoFounder);
 router.route('/me/founders/:id')
   .patch(requireStartup, founderPhotoUpload, validators.updateFounder, validate, founder.updateFounder)
