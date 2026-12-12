@@ -4,8 +4,8 @@ const TOOL_PREMIUM_PRICE = Number(process.env.TOOL_PREMIUM_PRICE) || 599;
 const TOOL_REPORT_PRICE = Number(process.env.TOOL_REPORT_PRICE) || 199;
 const TOOL_PREMIUM_TYPES = ['financial_projections', 'pitch_deck_review'];
 
-// Tool reports are free for now. Set TOOL_PAYWALL=on to charge the prices above again.
-const TOOL_PAYWALL = process.env.TOOL_PAYWALL === 'on';
+// Tool reports are charged. Set TOOL_PAYWALL=off to make them free (testing only).
+const TOOL_PAYWALL = process.env.TOOL_PAYWALL !== 'off';
 
 module.exports = {
   TOOL_PAYWALL,

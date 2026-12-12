@@ -84,6 +84,10 @@ const AdminSupport = lazy(() => import('./pages/admin/AdminSupport.jsx'))
 const AdminPayments = lazy(() => import('./pages/admin/AdminPayments.jsx'))
 const AdminActivity = lazy(() => import('./pages/admin/AdminActivity.jsx'))
 const Support = lazy(() => import('./pages/support/Support.jsx'))
+const Terms = lazy(() => import('./pages/legal/Terms.jsx'))
+const Privacy = lazy(() => import('./pages/legal/Privacy.jsx'))
+const Refund = lazy(() => import('./pages/legal/Refund.jsx'))
+const Contact = lazy(() => import('./pages/legal/Contact.jsx'))
 import ChatWidget from './components/support/ChatWidget.jsx'
 const AdminHome = lazy(() => import('./pages/admin/AdminHome.jsx'))
 const AdminMentors = lazy(() => import('./pages/admin/AdminMentors.jsx'))
@@ -104,6 +108,10 @@ export default function App() {
     <Suspense fallback={<PageLoading />}>
     <Routes>
       <Route path="/support" element={<Support />} />
+      <Route path="/terms" element={<Terms />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/refund-policy" element={<Refund />} />
+      <Route path="/contact" element={<Contact />} />
       <Route element={<GuestOnly><AuthLayout /></GuestOnly>}>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />

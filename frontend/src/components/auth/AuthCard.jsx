@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Wordmark from '../Wordmark.jsx'
+import { LegalFooter } from '../../pages/legal/LegalPage.jsx'
 import AdminMfa from './AdminMfa.jsx'
 import RoleSelector from './RoleSelector.jsx'
 import GoogleButton from './GoogleButton.jsx'
@@ -162,7 +163,7 @@ export default function AuthCard({ mode }) {
 
       {mode === 'signup' && (
         <p className="mt-4 text-center text-[11px] leading-relaxed text-ink-soft">
-          By continuing you agree to FounderSpace&apos;s Terms of Service and Privacy Policy.
+          By continuing you agree to FounderSpace&apos;s <Link to="/terms" className="underline">Terms &amp; Conditions</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.
         </p>
       )}
 
@@ -183,6 +184,7 @@ export default function AuthCard({ mode }) {
           {copy.switchLink}
         </Link>
       </div>
+      <LegalFooter className="mt-5" />
     </div>
   )
 }
