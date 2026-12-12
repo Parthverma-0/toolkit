@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /startup
+Disallow: /mentor
+Disallow: /investor
+Disallow: /incubator
+Disallow: /admin
+Disallow: /onboarding
+Disallow: /api/
+
+Sitemap: https://www.founderspace.in/sitemap.xml
