@@ -47,6 +47,15 @@ export function AuthProvider({ children }) {
     return next
   }, [])
 
+  // Temporary email + password sign-in (payment-gateway review account only; backend must have it switched on)
+  const signInWithPassword = useCallback(async ({ email, password }) => {
+    const res = await post('/auth/review-login', { email, password })
+    clearApiCache()
+    const next = { user: res.user, needsOnboarding: res.needsOnboarding }
+    setSession(next)
+    return next
+  }, [])
+
   // Admin second step. hold = true keeps the session unset until the recovery codes have been saved (applySession).
   const completeMfa = useCallback(async ({ challenge, code, recoveryCode, hold }) => {
     const res = await post('/auth/mfa/verify', { challenge, code, recoveryCode })
@@ -67,7 +76,7 @@ export function AuthProvider({ children }) {
   const updateUser = useCallback((user) => setSession((s) => ({ ...s, user: { ...s.user, ...user } })), [])
 
   const value = useMemo(() => ({
-    ...session, status, signIn, completeMfa, applySession, signOut, refreshMe, updateUser,
+    ...session, status, signIn, signInWithPassword, completeMfa, applySession, signOut, refreshMe, updateUser,
   }), [session, status, signIn, signOut, refreshMe, updateUser])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -3,6 +3,7 @@ const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { verifyGoogleIdToken } = require('../services/google.service');
 const { signInWithGoogle, needsOnboarding } = require('../services/auth.service');
+const { isEnabled: reviewLoginEnabled, signInReviewer } = require('../services/reviewLogin.service');
 const otpService = require('../services/otp.service');
 const totp = require('../services/totp.service');
 const {
@@ -57,6 +58,18 @@ const googleAuth = asyncHandler(async (req, res) => {
     user: toPublicUser(result.user),
   });
 });
+
+// POST /api/auth/review-login { email, password } - temporary single-account sign-in (see reviewLogin.service)
+const reviewLogin = asyncHandler(async (req, res) => {
+  const user = await signInReviewer(req.body.email, req.body.password);
+  setAuthCookies(res, user);
+  res.json({
+    success: true, isNewUser: false, needsOnboarding: await needsOnboarding(user), user: toPublicUser(user),
+  });
+});
+
+// GET /api/auth/options - lets the login page know whether to show the review form
+const options = (req, res) => res.json({ success: true, reviewLogin: reviewLoginEnabled() });
 
 // ---- admin two-step verification (authenticator app) ----------------------------------------
 
@@ -212,5 +225,5 @@ const verifyOtp = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  googleAuth, mfaSetup, mfaVerify, refresh, logout, logoutAll, me, sendOtp, verifyOtp,
+  googleAuth, reviewLogin, options, mfaSetup, mfaVerify, refresh, logout, logoutAll, me, sendOtp, verifyOtp,
 };

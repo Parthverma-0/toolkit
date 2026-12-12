@@ -9,6 +9,14 @@ const { authLimiter, otpSendLimiter } = require('../middlewares/rateLimit.middle
 router.use(authLimiter);
 
 router.post('/google', validators.googleAuth, validate, auth.googleAuth);
+router.get('/options', auth.options);
+router.post(
+  '/review-login',
+  body('email').isString().isLength({ max: 200 }),
+  body('password').isString().isLength({ min: 1, max: 200 }),
+  validate,
+  auth.reviewLogin,
+);
 router.post('/mfa/setup', body('challenge').isString().notEmpty(), validate, auth.mfaSetup);
 router.post(
   '/mfa/verify',
